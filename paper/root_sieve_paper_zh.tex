@@ -1,0 +1,339 @@
+\documentclass[11pt,a4paper,UTF8]{ctexart}
+\usepackage[margin=26mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array}
+\usepackage{xcolor}
+\definecolor{ink}{RGB}{21,60,96}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+  pdftitle={多项式根筛中的间隙上界},
+  pdfsubject={一维临界筛法、数域范数多项式与 Lean 4 无条件形式化}]{hyperref}
+\urlstyle{same}
+\setlength{\emergencystretch}{3em}
+\allowdisplaybreaks[2]
+\newtheorem{theorem}{定理}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{proposition}[theorem]{命题}
+\renewcommand{\proofname}{\textbf{证明}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\F}{\mathbb F}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\OO}{\mathcal O}
+\newcommand{\NN}{\mathrm N}
+\newcommand{\A}{\mathcal A}
+\newcommand{\B}{\mathcal B}
+\newcommand{\CC}{\mathcal C}
+\newcommand{\D}{\mathcal D}
+\newcommand{\EE}{\mathcal E}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cR}{\mathcal R}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\cU}{\mathcal U}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\pa}{\partial}
+
+\begin{document}
+
+\begin{center}
+{\small\color{ink}研究手稿 \quad / \quad Lean 4.36.0 无条件形式化中文版 \quad / \quad 2026 年 12 月 14 日}\\[12pt]
+{\LARGE\bfseries 多项式根筛中的间隙上界}\\[8pt]
+{\large 任意局部剩余类、固定数域范数多项式与 Lean 4 形式化}
+\end{center}
+
+\begin{abstract}
+设 $f\in\Z[T]$ 是在 $\Q$ 上不可约、次数至少为 $2$ 且无固定素因子的整系数多项式。若正整数 $N$ 至多有 $k$ 个不同素因子（$k\ge3$），则每段长度 $\gg_f k^2\exp\{-c_f(\log\log k)^2\}$ 的连续整数区间中必存在整数 $n$ 满足 $\gcd(f(n),N)=1$。即使在每个素数 $p$ 处将根集合独立平移或替换为任意不超过模 $p$ 不同根个数 $\nu_f(p)$ 个剩余类，同一超对数节省上界依然一致成立。我们在线性筛的下端（$X^{1/2}$）与上端（$X^{1/3}$）同时获得定量的 $(\log\log X)^2$ 增益：若上端接近极值，则大量等差子进程被迫落在一张简短的有理直线表上；一枚大素数几乎总是至多锁定一个有理截距，而在第二枚允许至少两个禁类的素数处，独立均匀抽取的剩余类（颜色）命中该截距的概率至多为 $1/2$，从而导出矛盾。本文亦给出多禁类素数密度为零时的推广、允许若干例外局部条件时的定量幸存下界，以及固定数域中变动整生成元范数多项式的精确极值恒等式。全部结论均不要求多项式取值为素数。
+\end{abstract}
+
+\smallskip
+\noindent\textbf{验证状态与 AI 贡献声明。}
+本文的核心多项式根筛超对数上界（推论~\ref{cor:poly} 及定理~\ref{thm:main} 针对任意次数 $\ge2$、无固定素因子的不可约多项式 $f\in\Z[T]$ 的核心情形）、二次多项式 $T^2+1$ 的显式情形，以及第~\ref{sec:norm}~节的数域范数逐区间等价与统一上界（命题~\ref{prop:norm}），均已在 \textbf{Lean~4.36.0} 中完成无条件形式化证明（214 个本地证明模块、49 项顶层审计声明，零 \texttt{sorry}、零自设公理；传递公理严格限于 \texttt{propext}、\texttt{Classical.choice} 与 \texttt{Quot.sound}）。导出的 74,011 条定理依赖闭包在移除 \texttt{LEAN\_PATH} 的空环境中通过 \texttt{leanchecker --from-export} 默认内核回放（退出码 0），详见附录~\ref{app:lean}。第~\ref{sec:test}~节零相对密度抽象例子与第~\ref{sec:cover}~节允许任意例外素数集 $E$ 的加强版（定理~\ref{thm:exceptions}）属纸笔核查扩展；常数 $c_f,C_f>0$ 为非显式存在量。
+
+\smallskip\noindent
+本研究采用人机协作的研究模式。核心数学证明的探索、推导、改进及 Lean~4 形式化主要由 AI 系统（GPT-6.3-Astra，经由 Dots 与 Codex）完成（\emph{developed primarily by AI systems}），复用了本系列 Jacobsthal 函数的局部筛与网格工具以及 Mathlib 与锁定版 Goldbach 证明仓中的解析数论模块（特别致谢 \texttt{lixiang90} 的 \texttt{AnalyticNumberTheory-Lean}）；Gemini~4~Neon（Antigravity）协助完成了顶层声明与公理独立审查、离线复验包整理、英文定稿修订与本中文版编校。人类作者负责选题、研究方向引导、工作流编排、独立复验组织与学术规范审查，并对最终发布成果承担责任。外部数学同行评议与优先权核实保持开放。
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{主要结果与适用范围}\label{sec:results}
+
+本文以整数区间的元素个数为其长度。对每个素数 $p$，固定整数容量 $0\le\nu_p\le\min(B,p-1)$（其中 $B\ge2$ 为固定整数）。我们假定满足一维加权素数定理：
+\begin{equation*}
+ \sum_{p\le x}\nu_p\log p=x+O_A(x/\log^A x)
+ \qquad\text{对每个固定 }A>0. \tag{Q1}\label{Q1}
+\end{equation*}
+典型多项式例子同时满足多根素数正密度条件
+\begin{equation*}
+ \sum_{\substack{p\le x\\\nu_p\ge2}}\log p\sim\delta x
+ \qquad(\delta>0). \tag{D}\label{D}
+\end{equation*}
+更一般地，定理~\ref{thm:main} 仅需更弱的倒数质量和下界：
+\begin{equation*}
+ \liminf_{L\to\infty}
+ \sum_{\substack{\exp(L^{.05})\le p\le\exp(.09L)\\\nu_p\ge2}}\frac{1}{p}>0. \tag{S}\label{S}
+\end{equation*}
+
+一组完整禁类表由每个素数 $p$ 处任选的大小为 $\nu_p$ 的子集 $R_p\subset\Z/p\Z$ 组成。对长度为 $X$ 的连续整数区间 $I$，定义
+\[
+ T(X,v)=\#\{n\in I:n\bmod p\notin R_p\text{ 对一切 }p<X^{1/v}\},\qquad
+ C=\prod_p\frac{1-\nu_p/p}{1-1/p}.
+\]
+在覆盖问题中，任选至多 $k$ 个不同素数，并在每个选中素数处任选至多 $\nu_p$ 个禁用剩余类，记 $H_\nu(k)$ 为能被完全覆盖的最大连续整数区间长度（故保证存在幸存者的最小长度为 $H_\nu(k)+1$）。由容斥原理，长度 $X$ 的区间至少含 $X(B+1)^{-k}-(1+B)^k$ 个幸存者，故每个固定 $k$ 的真最大值 $H_\nu(k)$ 必定存在。
+
+\begin{theorem}\label{thm:main}
+假定~\eqref{Q1} 与~\eqref{S} 成立。则 $0<C<\infty$。记 $u=\log X$，对一切充分大的 $X$ 均有
+\begin{equation*}
+ 2-\frac{uT(X,3)}{CX}\gg\frac{(\log u)^2}{u},\qquad
+ T(X,2)\gg\frac{X(\log u)^2}{u^2}. \tag{Q2}\label{Q2}
+\end{equation*}
+存在常数 $c>0$，使得对一切 $k\ge3$ 均有
+\begin{equation*}
+ H_\nu(k)\ll k^2\exp\{-c(\log\log k)^2\}. \tag{Q3}\label{Q3}
+\end{equation*}
+上述隐含常数仅依赖于~\eqref{Q1}、\eqref{S} 中的固定容量数据与 $B$，而与所选素数、剩余类表和整数区间起点完全无关。
+\end{theorem}
+
+\eqref{Q3} 中的超对数节省超越任意固定次幂 $(\log k)^D$，但不给出固定幂次节省 $O(k^{2-\delta})$。值得注意的是，\eqref{Q2} 的第二式恰好在经典一维下界线性筛函数归零的临界点 $v=2$（即 $p<\sqrt X$）处给出了定量的大量幸存者。
+
+\begin{corollary}\label{cor:poly}
+固定在 $\Q$ 上不可约、次数 $d\ge2$ 且无固定素因子的整系数多项式 $f\in\Z[T]$。令 $\nu_p$ 计 $f$ 在 $\F_p$ 中的不同根个数。则定理~\ref{thm:main} 适用；特别地，对下列各类幸存条件，不含幸存者的连续整数区间长度均受相应上界控制：
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+幸存条件 & 连续无幸存区间长度上界 \\
+\midrule
+$\gcd(f(n),N)=1,\ \omega(N)\le k$ & $\ll_f k^2\exp\{-c_f(\log\log k)^2\}$ \\
+$p\nmid f(n)$ 对一切 $p\le z$ & $\ll_f (z/\log z)^2\exp\{-c_f(\log\log z)^2\}$ \\
+$\gcd(f(n),N)=1,\ N\to\infty$ & $\ll_f (\log N/\log\log N)^2\exp\{-c_f(\log\log\log N)^2\}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+其中 $\omega(N)$ 为 $N$ 的不同有理素因子个数，常数 $c_f>0$ 仅依赖于 $f$。
+\end{corollary}
+
+\begin{proof}[证明要点]
+除去有限多个坏素数（整除首项系数或判别式者），$\nu_p$ 等于 Frobenius 元在分裂域内对 $f$ 的根集作用的不动点数。在固定分裂域上应用无条件 Chebotarev 密度定理（\cite[Theorem~1.3]{LO}），每个共轭类的计数误差均为 $O_{f,A}(x/\log^A x)$。由于不可约性保证 Galois 群传递作用，由 Burnside 引理，平均不动点数恰好为 $1$，从而~\eqref{Q1} 成立；而恒等元固定全部 $d\ge2$ 个根，从而~\eqref{D} 与~\eqref{S} 均成立。（注：Lean 形式化不外部引用 Chebotarev，而是在单根域与分裂域上直接建立自包含的素理想定理，详见附录~\ref{app:lean}。）后两行分别由 $\pi(z)\ll z/\log z$ 与 $\omega(N)\ll\log N/\log\log N$ 立即得出。
+\end{proof}
+
+\paragraph{与相关文献的比较。}
+Ford--Konyagin--Maynard--Pomerance--Tao~\cite{FKMPT} 研究了包括多项式根筛在内的筛后集合中大间隙的\emph{下界}；本文研究的是对应的\emph{上界}，在定量一维筛条件~\eqref{Q1} 与多根条件~\eqref{S} 下，严格改进了经典基线 $O(k^2(\log k)^2)$（见第~\ref{sec:errors}~节末尾）。Kalmynin--Konyagin~\cite{KK} 研究含平移参数 $x+f(i)$ 的多项式型 Jacobsthal 函数，与固定多项式自变量平移不同。对于 $T^2+1$，第~\ref{sec:norm}~节表明我们的上界对 $(b,N)=1$ 的整族 $T^2+b^2$ 一致成立，并讨论了其与 Martin~\cite{Martin} 无限制二次数域理想覆盖问题的本质区别。
+
+\paragraph{证明路线导览。}
+在一个素数 $p$ 处从 $R_p$ 中选定一个禁用剩余类称为一种\emph{颜色}。第~\ref{sec:return}~节的首次返回随机树在把几乎极值的上筛计数向下传递到短窗口的同时，保持各路径素数的原始颜色相互独立且均匀分布。第~\ref{sec:cart}~节构造放大的二次筛权检测短窗口中单个余类的偏差，并通过笛卡尔乘积抽样压缩出短记录。第~\ref{sec:lines}~节用多元整系数多项式插值与网格结式论证，将几乎所有高概率窗口集中到一张极短的有理截距列表 $\CC$ 上。第~\ref{sec:test}~节执行\emph{颜色检验}：第一枚大素数及其颜色几乎唯一锁定 $\CC$ 中的一个截距，而第二枚满足 $\nu_p\ge2$ 的素数独立均匀抽取颜色时，命中该截距的概率至多为 $1/2$，立刻矛盾！这一步不需要借助单禁类 Jacobsthal 定理（也不用 Siegel 零点排斥）。第~\ref{sec:cover}~节将 $X^{1/3}$ 处的上端增益传到 $X^{1/2}$ 处，并经中段压缩完成定理~\ref{thm:main} 与例外集定理~\ref{thm:exceptions}。
+
+\section{实区间上的带符号误差}\label{sec:errors}
+
+由~\eqref{Q1} 分部求和即得 $V(t)=\prod_{p<e^t}(1-\nu_p/p)=Ce^{-\gamma}/t+O_A(t^{-A})$ 及 $0<C<\infty$。定义无平方因子乘性函数 $g(p)=\nu_p/(p-\nu_p)$。借助 $J(t)=\int_0^t H(e^w)\dd w$ 满足 $tH(e^t)-2J(t)=O(1+t)$ 以及 Dirichlet 级数 $\sum g(n)n^{-s}/\zeta(1+s)$ 在 $s\downarrow0$ 处的留数计算，得到分母渐近：
+\begin{equation*}
+ H(x):=\sum_{d\le x}g(d)=C^{-1}\log x+O(1)\qquad(x\ge1). \tag{Q4}\label{Q4}
+\end{equation*}
+
+定义一维线性筛标准函数 $P_\pm(s)$：$P_+(s)=2$（$1\le s\le3$），$P_-(s)=0$（$1\le s\le2$），此后满足 $P_i'(s)=P_{-i}(s-1)/(s-1)$；其满足 $P_i(s)=e^{-\gamma}s+O(1/\lfloor s-1\rfloor!)$。在长度为 $e^h$ 的半开实区间上，记 $T(t)$ 为避开所有 $p<e^t$ 处禁类的整数个数，定义带符号偏差
+\[
+ s=h/t,\qquad D_i(h,t)=i\big[hP_i(s)-h^2e^{-h}T(t)/C\big],\qquad
+ c(h)=\frac{h}{1000\log h},\qquad f_0(s)=e^{-1.01\max(3,s)}.
+\]
+我们证明存在常数 $K>0$ 使对一切大 $h$ 成立可和误差下界：
+\begin{equation*}
+ D_i(h,t)\ge -Kf_0(h/t)\qquad(c(h)\le t\le h). \tag{Q5}\label{Q5}
+\end{equation*}
+当 $1\le s\le2$ 时下界平凡，而上界由 Montgomery--Vaughan 局部大筛~\cite[Corollary~1]{MV} 结合~\eqref{Q4} 给出 $D_+\ge-K_0$。对 $c(h)\le a\le t\le h/2$，按被筛掉的最小新素数 $p$ 及其颜色 $\alpha\in R_p$ 划分，转入实逆像区间（对数长度 $h_p=h-\log p$，权重 $w_p=(h/h_p)^2/p$），计数精确抵消，从而得到 Buchstab 恒等式：
+\begin{equation*}
+ D_i(h,t)=D_i(h,a)+\sum_{e^a\le p<e^t}\sum_{\alpha\in R_p}w_p D_{-i}(h_p,\log p)+O(h^{-1500}). \tag{Q6}\label{Q6}
+\end{equation*}
+在底部 $a=c(h)$ 处用阶数为 $\lfloor500\log h\rfloor$ 的 Bonferroni 截断得 $|D_i(h,a)|\ll h^{-1500}$；对 $v_p\ge2$ 的子节点，连续核收缩因子严格小于 $0.995$，对 $\lfloor h\rfloor$ 强归纳即证~\eqref{Q5}。
+
+（单凭~\eqref{Q5}，尚未用到~\eqref{S}，即可将 $m$ 筛至 $y=e^{-A_0}\sqrt m$ 再用平方根上界压缩，立刻给出经典一维基线 $H_\nu(k)\ll(k\log(3k))^2$。）
+
+\section{颜色独立的首次返回随机过程}\label{sec:return}
+
+定义整数区间长度 $X$ 处的能量 $E(X)=K+1+D_+(\log X,\tfrac13\log X)\ge1$。反证：若~\eqref{Q2} 的上端估计不成立，则存在无限多组 $[0,m)\cap\Z$ 上的禁类表使
+\begin{equation*}
+ E(m)=o(\ell^2),\qquad L=\log m,\quad \ell=\log L. \tag{Q7}\label{Q7}
+\end{equation*}
+从 $(u,u/3,+)$ 出发，设 $a=\eps u/3$、$\tau=1.04$，在活节点按 $a\le\log p<t$ 及各颜色转移到 $(h-\log p,\log p,-i)$，在首次经过\emph{正偶数步}且 $h/t\le3$ 时停下，记这批返回路径为 $\EE$。令 $Y_e=\lceil X/e\rceil-1$ 为重启整数区间长度。利用 Lyapunov 势函数 $A=(a/h)^\tau H_i(s)$ 的严格收缩（$<0.9995$）与 $\alpha_i(s)=\tfrac i2(P_i(s)-sP_i'(s))$ 的望远镜求和，得到单轮返回估计：
+\begin{equation*}
+ \sum_{\EE}w=1+O(\eps^\tau),\qquad \sum_{\EE}w E(Y_e)\le E(X)+O(\eps^\tau). \tag{Q8}\label{Q8}
+\end{equation*}
+沿 $u>2U_*$（$U_*=L^{.01}$）不断按权重 $w$ 随机重启并取 $\eps=c_0(1+\log(u/U_*))^{-.98}$。因 $.98\tau>1$，沿路径的 $\sum\eps^\tau\ll1$，归一因子连乘及其倒数一致有界，且能量构成非负上鞅。由 Markov 不等式，概率 $1-o(1)$ 的终端窗口都是好窗口（$E(X)=o(\ell^2)$），满足 $0\le m/d-X\le2$、$d\ge m^{.9}$ 及
+\begin{equation*}
+ \PP(d,b_d)\ll L^2/d,\qquad \#\{b:(d,b)\text{ 可实现}\}\le B^{O(\ell^{1.98})}. \tag{Q9}\label{Q9}
+\end{equation*}
+最关键的是：重启规则与归一常数仅依赖素数序列和名义长度，故\textbf{给定素数序列后，所有原始颜色依然相互独立且均匀分布}，整个测度从未在「好窗口」事件上条件化。
+
+\section{放大二次筛权与笛卡尔抽样}\label{sec:cart}
+
+固定一个好终端窗口 $[0,X)$（继承表 $R'_j$）。再走两步：$X^{.27}\le p<X^{.28}$（颜色 $b_p$，得 $Y=\lceil X/p\rceil-1$ 与新表 $A_j$）以及二进区间 $Q<q\le 2Q$（在 $[Y^{.36},Y^{.365})$ 内），使在所有带标签素数 $q$ 上存在 $c_q\in A_q$ 满足
+\begin{equation*}
+ \E_q e_q\ll E(X)=o(\ell^2),\qquad
+ e_q=\left[\log W_q\left(2-\frac{(\log W_q)N_q(c_q)}{CW_q}\right)\right]_+. \tag{Q10}\label{Q10}
+\end{equation*}
+取 $b_*=10^{-7}\ell^2$、$F=e^{b_*}$、$h=\lfloor\ell/400\rfloor$、$n_*=\lfloor L^{.01}\rfloor$、$W=Y/Q$、$D_0=\sqrt W/L^A$、$D_1=\sqrt{WF}$，令 $\cP$ 为 $(F^{10},Y^{1/(100h)}]$ 内的带标签素数，令 $\A$ 由 $d_0\le D_0$ 或在 $\cP$ 中至少有 $h$ 个素因子的 $d_0\le D_1$ 组成。由~\eqref{Q4} 与 Chebyshev 不等式，
+\begin{equation*}
+ \tfrac12\log W+.4b_*\le CH_0\le\tfrac12\log W+b_*,\qquad H_0=\sum_{d_0\in\A}g(d_0). \tag{Q11}\label{Q11}
+\end{equation*}
+构造二次筛权 $G(x)=\sum_{d_0\in\A}\prod_{j\mid d_0}\frac{\nu_j-jI_j(x)}{j-\nu_j}$，展开 $G^2=\sum_v\lambda_v I_v$，每个幸存者均有 $G=H_0$，于是结合~\eqref{Q10}--\eqref{Q11} 导出带符号余项和的显著正下界：
+\begin{equation*}
+ \E_q\sum_{v,\sigma}\lambda_v R_{v,\sigma}(q,c_q)\ge \E_q(H_0^2 N_q(c_q)-W_q H_0)\gg Wb_*. \tag{Q12}\label{Q12}
+\end{equation*}
+利用高阶矩截去 $v\le W/L^A$ 与 $|\lambda_v|>F^{1/20}$ 的尾项（总损失 $o(W)$）。每个留下的 $v$ 必含 $\cP$ 中至少 $h$ 个素因子，剥出其中最大的 $h$ 个记为 $v=ap_1\cdots p_h$ 并按二进盒 $B_i\le p_i<2B_i$ 与颜色下标分组；全部分组的总扩充元组数满足
+\begin{equation*}
+ \sum_{\text{组}}N_{\mathbf B}\le WF^{1.01}. \tag{Q13}\label{Q13}
+\end{equation*}
+在每个二进盒中做独立均匀随机置换并划分互不相交的长度 $n_*$ 抽样块，对所有指标向量平均得 $Z_q(c)=n_*^{-h}\sum\lambda_v R_{v,\sigma}(q,c)$。存在至少一组与一次抽样实现使 $\E_q Z_q(c_q)\ge F^{-1.1}$，于是至少 $F^{-2}$ 比例的被测素数 $q$ 满足 $c_q\in\cT_q$，同时由仿射大筛（\cite[Theorem~1]{MV}）与 $n_*^h\ge F^{200}$ 保证候选集极度稀疏：
+\begin{equation*}
+ \cT_q=\{c\bmod q:Z_q(c)\ge F^{-1.2}\},\qquad \E_q\frac{|\cT_q|}{q}\le F^{-100}. \tag{Q14}\label{Q14}
+\end{equation*}
+
+\section{从余数名单到有理截距}\label{sec:lines}
+
+对每个好终端窗口，仅记录 $(X,p,b_p,Y,Q,a,r_a)$、盒尺寸、颜色下标、抽样素数及其被选中的继承类（不记录 $c_q$ 或 $(d,b_d)$）。全部可能记录数至多 $\exp(o(L^{.03}))$。按相同记录分组，令 $\cU_q=b_p+p\cT_q\bmod q$，则同组内每个点 $(d,b_d)$ 在至少 $F^{-2}$ 比例的被测素数 $q$ 上满足同余直线方程：
+\begin{equation*}
+ b_d\equiv\beta-td\pmod q,\qquad \beta\in R_q,\quad t\in\cU_q. \tag{Q15}\label{Q15}
+\end{equation*}
+取次数 $D=\lfloor QF^{-4}\rfloor$，由鸽巢原理构造非零整系数二元多项式 $P(U,V)$（总次数 $\le D$）在全部同余直线上模 $q$ 恒为零，且系数高度满足 $\log(2H_P)\ll_B 1+QF^{-96}$。若 $P(d,b_d)\ne0$ 则 $\log|P(d,b_d)|\gg QF^{-2}$，与上界矛盾，故全组整点均落在代数曲线 $P=0$ 上。
+
+对 $P$ 的每个非线性不可约因子，用步长 $S=\lceil m^{1/3}\rceil$ 的网格结合偏导数保号测试与平面 B\'ezout 定理，证明全部非线性分量在 $[0,m]^2$ 内总共只含 $O(D^3 m^{2/3})$ 个格点，由~\eqref{Q9} 其总概率为 $o(1)$；竖直线同理贡献 $o(1)$。对余下的至多 $\exp(o(L^{.03}))$ 条实直线，按步长 $H_*=\lfloor\exp(2L^{.03})\rfloor$ 分箱，丢弃每箱至多一个点的稀疏直线（损失 $o(1)$），从同箱两点差提取高度受控的有理截距 $B'/A'$（$1\le A'\le H_*$，$|B'|\le 2H_* m$）。这就构造出一张与后续随机抽样完全无关的固定有理数表 $\CC$（$|\CC|\le\exp(o(L^{.03}))$），在原始测度下以 $1-o(1)$ 概率满足：
+\begin{equation*}
+ \exists B'/A'\in\CC:\quad A'(b_d\bmod p)\equiv B'\pmod p\quad\text{对所有 }p\mid d,\ p>H_*. \tag{Q16}\label{Q16}
+\end{equation*}
+
+\section{颜色检验与导出矛盾}\label{sec:test}
+
+先看首次返回恰好走两步且满足 $.27<\log p_1/L<.28$、$.25<\log p_2/L<.26$ 的事件，它在原始测度下具有一致正概率。$\CC$ 中任意两个不同截距模 $p_1$ 重合仅当 $p_1$ 整除绝对值至多 $4H_*^2 m$ 的非零行列式，故每对至多产生 $O(1)$ 个歧义素数 $p_1$，其总概率为 $o(1)$。除去这些极少歧义素数后，$p_1$ 及其原始颜色至多锁定 $\CC$ 中唯一候选截距。
+\begin{itemize}
+\item 若~\eqref{D} 成立（如所有不可约多项式情形），可直接要求 $\nu_{p_2}\ge2$ 仍保持正概率；给定 $p_1,p_2$ 与第一颜色后，$p_2$ 的原始颜色在 $\nu_{p_2}\ge2$ 个可能值上独立均匀分布，命中唯一候选截距的概率至多 $1/2$，立刻与~\eqref{Q16} 矛盾！
+\item 若仅假定更弱的~\eqref{S}，则固定无歧义的前两步，在后续重启首次跨入带 $[x/b,x/a_0]$（$x=\log p$，$p\in\D$）时，以至少 $1/2$ 概率落入带内且以 $\ge c_0'/p$ 条件概率让下一次返回以 $p$ 开头；对所有 $p\in\D$ 取互斥测试得 $\PP(\HH)\ge c_0'(\frac12-\PP(\HH))\sum_{p\in\D}1/p$，由~\eqref{S} 给出一致正概率，而首个命中的 $p\in\D$ 满足 $p>H_*$ 且 $\nu_p\ge2$，再次以至多 $1/2$ 概率匹配候选截距，矛盾！
+\end{itemize}
+由此~\eqref{Q2} 的上端估计完全得证。（本节还构造了一类满足~\eqref{Q1} 与~\eqref{S} 但 $\nu_p\ge2$ 的素数相对密度为零的稀疏抽象例子，属纸笔核查扩展。）
+
+\section{下端增益与任意素数集覆盖}\label{sec:cover}
+
+记 $u=\log X$，在~\eqref{Q6} 中取负号、$a=u/4$、$t=u/2$。对 $X^{1/4}\le p<\sqrt X$，上端孩子满足 $1\le h_p/\log p\le3$，经重启后利用已证的~\eqref{Q2} 上端估计得 $D_+(h_p,\log p)\gg(\log u)^2$；由于 $P_-(2)=0$ 且 $D_-(u,u/4)\ge-O(1)$，立即推得 $u^2 T(X,2)/(CX)\gg(\log u)^2$，即~\eqref{Q2} 的下端估计。
+
+由此进一步推出核心覆盖界~\eqref{Q3}（及其允许例外素数集 $E$ 的加强版定理~\ref{thm:exceptions}）：令 $\lambda=\log k$、$\ell_k=\log\lambda$、$m=\lceil k^2\exp(-\sigma\ell_k^2)\rceil$。在 $p<\sqrt m$ 处补齐至 $\nu_p$ 个禁类，由~\eqref{Q2} 下端给出至少 $c_2 m\ell_k^2/\lambda^2$ 个幸存者。对中段 $\sqrt m\le p\le Z:=k\lambda^3$，将每个禁类压缩到长度 $\lfloor m/p\rfloor+1$ 的子区间并应用平方根上界~\eqref{Q5}，每素数损失至多 $O(m/(p\lambda))$，中段倒数质量和为 $O((\sigma\ell_k^2+\ell_k)/\lambda)$，总损失 $O(m(\sigma\ell_k^2+\ell_k)/\lambda^2)$；对大素数 $p>Z$，每个禁类至多覆盖 $1+m/Z$ 点，总损失 $o(m\ell_k^2/\lambda^2)$。选定足够小的 $\sigma>0$ 并取大 $k$，中尾段总损失严格小于下端幸存数，故必存幸存者！有限个小 $k\ge3$ 由放大常数 $C$ 吸收，定理~\ref{thm:main} 证毕。
+
+\begin{theorem}[允许例外局部条件的定量幸存下界]\label{thm:exceptions}
+在~\eqref{Q1}、\eqref{S} 下固定整数 $B'\ge B$。存在常数 $\eta,\sigma,c_1>0$ 使对充分大的 $k$，在至多 $k$ 个素数处指定大小 $\le\min(B',p-1)$ 的禁类集 $S_p$，在子集 $E$ 之外满足 $|S_p|\le\nu_p$，且
+\begin{equation*}
+ \sum_{p\in E}\min\{\log p,\lambda/p\}\le\eta\ell_k^2. \tag{N3}\label{N3}
+\end{equation*}
+则每段长度 $m\ge k^2\exp(-\sigma\ell_k^2)$ 的连续整数中避开所有 $S_p$ 的点数至少为
+\begin{equation*}
+ c_1\frac{m\,\ell_k^2}{\lambda^2}\prod_{\substack{p\in E\\p\log p\le\lambda}}(1-|S_p|/p). \tag{N4}\label{N4}
+\end{equation*}
+\end{theorem}
+
+\section{二次多项式与固定数域范数解释}\label{sec:norm}
+
+记 $G(F,N)=\max\{|I|:\gcd(F(n),N)>1\text{ 对所有 }n\in I\}$（无局部障碍时）。
+
+\begin{proposition}[二次平移族 $T^2+b^2$]\label{prop:quad}
+取 $\nu_p=1+\chi_4(p)$（即 $T^2+1$ 的根数：$p=2$ 时为 $1$，$p\equiv1\pmod4$ 时为 $2$，$p\equiv3\pmod4$ 时为 $0$），则精确成立
+\begin{equation*}
+ H_\nu(k)=\sup_{\substack{N\ge1,\ \omega(N)\le k\\b\in\Z,\ (b,N)=1}}G(T^2+b^2,N). \tag{N1}\label{N1}
+\end{equation*}
+\end{proposition}
+\begin{proof}[证明要点]
+对 $p\equiv1\pmod4$ 任给两根 $u,v$，取 $A=(u+v)/2$ 与 $b=(u-v)/(2i_p)\pmod p$，再由 CRT 同时提升 $(A,b)$ 并平移区间即可。
+\end{proof}
+
+更一般地，固定次数 $d\ge2$ 的数域 $K$ 以及整生成元 $\beta\in\OO_K$（$\Q(\beta)=K$，极小多项式 $F$，不假定幂整基）。记坏素数集 $\B=\{p:p\le d\text{ 或 }p\mid\disc F\}$，在 $p\notin\B$ 处令 $\nu_p=\#\{t\in\F_p:F(t)=0\}$，在 $p\in\B$ 处令 $\nu_p=0$。对 $\alpha\in\OO_K$ 令范数多项式 $F_\alpha(T)=\NN_{K/\Q}(T-\alpha)$。
+
+\begin{proposition}[固定数域变动整生成元范数恒等式]\label{prop:norm}
+对上述容量序列，精确成立
+\begin{equation*}
+ H_\nu(k)=\sup_{\substack{N\ge1,\ \omega(N)\le k,\ p\mid N\Rightarrow p\notin\B\\\alpha\in\OO_K,\ \Q(\alpha)=K\\(N,[\OO_K:\Z[\alpha]])=1}}G(F_\alpha,N), \tag{N2}\label{N2}
+\end{equation*}
+且相应超对数上界中的常数仅依赖于固定数域 $K$（及 $\beta$），完全不依赖于变动生成元 $\alpha$ 的高度或判别式。
+\end{proposition}
+
+\begin{proof}[证明要点]
+对 $p\notin\B$，由判别式公式有 $\OO_K/p\OO_K\simeq\F_p[T]/(F)\simeq\prod_j\F_{p^{f_j}}$，恰有 $\nu_p$ 个一次分量（$f_j=1$）。条件 $\Q(\alpha)=K$ 且 $p\nmid[\OO_K:\Z[\alpha]]$ 等价于 $\alpha\bmod p$ 生成该 $\F_p$-代数，即其在高次分量中不落入 $\F_p$ 且在各一次分量上取两两不同的值，从而 $p\mid F_\alpha(n)$ 恰好给出 $\nu_p$ 个不同剩余类。反向在一次分量上双射指定目标类，高次分量保持 $\beta$ 的值，再用 $\OO_K$ 中的 CRT 同时提升即得 $\alpha$。（注：Lean 形式化用有限商环上显式幂等置换多项式 $g_\sigma(X)=X+\sum_{r\in\F_p}(1-(X-r)^n)(\sigma(r)-r)$ 统一处理含幂零元的一般商环。）
+\end{proof}
+
+若去掉指数互素条件 $(N,[\OO_K:\Z[\alpha]])=1$，则高次分量也能取素域中的值，平均容量变为 Galois 群作用在 $d$ 个根上的平均轮换数（例如 $\Q(i)$ 上为 $3/2>1$），此时一维筛条件~\eqref{Q1} 失效；因此~\eqref{N2} 并非 Martin~\cite{Martin} 无限制二次数域理想问题的替代。
+
+\appendix
+\begingroup\sloppy
+\section{Lean 4.36.0 无条件形式化与离线内核复验}\label{app:lean}
+
+本文推论~\ref{cor:poly}、$T^2+1$ 特例及命题~\ref{prop:norm}（第~\ref{sec:norm}~节数域范数等价与统一界）已在 \textbf{Lean~4.36.0} 上完成无条件形式化，锁定依赖如下：
+\begin{itemize}
+\item Lean~4.36.0 release：\texttt{\scriptsize 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9}
+\item Mathlib 提交：\texttt{\scriptsize fc4f59e577feb1a4956671bc04ac18aaaf8cd842}
+\item Goldbach 证明仓（\texttt{\scriptsize CGandGameEngineLearner/goldbach-proofs}）提交：\texttt{\scriptsize db8f5430ed530c5e27ef5c3cd4e66cd443203cff}
+\end{itemize}
+
+\subsection*{核心顶层导出声明（\texttt{RootSieve} 命名空间）}
+
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lean 定理名 & 源文件 & 对应数学内容 \\
+\midrule
+\texttt{polynomial\_saving} & \texttt{src/PolynomialSaving.lean} & 真最大值 \texttt{IsGreatest} 与 $H_f(k)$ 上界 \\
+\texttt{polynomial\_cover} & \texttt{src/PolynomialSaving.lean} & 全展开 \texttt{Set.ncard} 任意类表覆盖上界 \\
+\texttt{polynomial\_values} & \texttt{src/PolynomialSaving.lean} & 实际整除条件 $p\mid f(b+i)$ 上界 \\
+\texttt{quadratic\_saving} & \texttt{src/RootSaving.lean} & $X^2+1$ 超对数节省上界 \\
+\texttt{quadratic\_cover} & \texttt{src/RootSaving.lean} & 显式模 4 容量的任意类表上界 \\
+\texttt{quadratic\_values} & \texttt{src/RootSaving.lean} & 实际整除条件 $p\mid(b+i)^2+1$ 上界 \\
+\texttt{norm\_interval\_iff} & \texttt{src/NormIdentity.lean} & 命题~\ref{prop:norm} 的逐区间精确等价式 \\
+\texttt{norm\_identity} & \texttt{src/NormMaximum.lean} & 两边可行长度集合相等且同取最大值 \\
+\texttt{norm\_modulus} & \texttt{src/NormIdentity.lean} & $\gcd(|N_{K/\Q}(b+i-\alpha)|,N)>1$ 统一界 \\
+\texttt{norm\_saving} & \texttt{src/NormMaximum.lean} & 固定数域 $K$ 的统一超对数节省上界 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{审计与空环境内核回放}
+
+Lean 形式化在 \texttt{src/Landau.lean} 至 \texttt{src/PrimeIdeals.lean} 中自建了数域素理想定理（幂次误差理想计数、$(s-1)\zeta_K(s)$ 解析延拓、无零区与 Perron 移线），无需外部导入 Chebotarev。全部 488 份输入（63 份外部依赖 + 20 批共 425 份伴随/本地模块，开启 \texttt{-DwarningAsError=true}）均已无旧缓存全新复编通过；\texttt{src/FinalAudit.lean} 覆盖 49 项审计入口，确认零 \texttt{sorry}、零自设公理，传递公理并集严格等于 $\{\text{\texttt{propext}},\,\text{\texttt{Classical.choice}},\,\text{\texttt{Quot.sound}}\}$。
+
+导出的 74,011 条定理闭包（\texttt{proof.jsonl}，905,346,343 字节）已在清除 \texttt{LEAN\_PATH} 与 \texttt{LEAN\_SRC\_PATH} 的空临时目录中通过 \texttt{leanchecker --from-export}，返回 \texttt{Lean default kernel accepts the solution}（退出码 0）：
+\begin{itemize}
+\item 导出文件 \texttt{proof.jsonl} SHA-256：\\
+\texttt{\scriptsize 5e8048d2f79c6c609b8553debe14a0a2d2591de6ffa831dbabfcdf8ea0b0e70f}
+\item 离线验证包 \texttt{root-sieve-lean-4.36.0.zip}（147,364,133 字节）SHA-256：\\
+\texttt{\scriptsize 1bf1071718e3aec08f59a1340fc6b92e5f0ccd3c713fce16d414cd098efeaf4b}
+\end{itemize}
+\endgroup
+
+\clearpage
+\begin{thebibliography}{9}
+\small
+\bibitem{FKMPT}
+K.~Ford, S.~Konyagin, J.~Maynard, C.~Pomerance and T.~Tao,
+\href{https://doi.org/10.4171/JEMS/1020}{Long gaps in sieved sets},
+\emph{J. Eur. Math. Soc.} \textbf{23} (2021), 667--700;
+\href{https://doi.org/10.4171/JEMS/1305}{Corrigendum}, \textbf{25} (2023), 2483--2485.
+
+\bibitem{KK}
+A.~B. Kalmynin and S.~V. Konyagin,
+\href{https://doi.org/10.4213/im9467e}{A polynomial analogue of Jacobsthal function},
+\emph{Izv. Math.} \textbf{88} (2024), 225--235.
+
+\bibitem{LO}
+J.~C. Lagarias and A.~M. Odlyzko, Effective versions of the Chebotarev density theorem, 载于 \emph{Algebraic Number Fields: $L$-Functions and Galois Properties}, Academic Press, 1977, 409--464.
+
+\bibitem{Martin}
+D.~E. Martin,
+\href{https://doi.org/10.1093/imrn/rnac092}{Bounds on entries in Bianchi group generators},
+\emph{Int. Math. Res. Not.} (2023), 9155--9184.
+
+\bibitem{MV}
+H.~L. Montgomery and R.~C. Vaughan,
+\href{https://doi.org/10.1112/S0025579300004708}{The large sieve},
+\emph{Mathematika} \textbf{20} (1973), 119--134.
+\end{thebibliography}
+
+\end{document}

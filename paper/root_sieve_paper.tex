@@ -1,0 +1,1395 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=27mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array}
+\usepackage{xcolor}
+\definecolor{ink}{RGB}{21,60,96}
+\usepackage[hypertexnames=false,colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+ pdftitle={Upper bounds for gaps in polynomial root sieves},
+ pdfsubject={Critical sifting in dimension one and applications to number fields}]{hyperref}
+\urlstyle{same}
+\allowdisplaybreaks[2]
+\setlength{\emergencystretch}{2em}
+\setcounter{tocdepth}{1}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\F}{\mathbb F}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\OO}{\mathcal O}
+\newcommand{\NN}{\mathrm N}
+\newcommand{\A}{\mathcal A}
+\newcommand{\B}{\mathcal B}
+\newcommand{\CC}{\mathcal C}
+\newcommand{\D}{\mathcal D}
+\newcommand{\EE}{\mathcal E}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cR}{\mathcal R}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\cU}{\mathcal U}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\sfq}{\mathrm{sf}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\li}{\operatorname{Li}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\pa}{\partial}
+\begin{document}
+\begin{center}
+{\small\color{ink}\scshape Research manuscript \quad / \quad Unconditional Lean 4.36.0 Formalization \quad / \quad 14 December 2026}\\[13pt]
+{\LARGE\bfseries Upper bounds for gaps in polynomial root sieves}\\[9pt]
+{\large Arbitrary local classes and norm polynomials in fixed number fields}
+\end{center}
+
+\begin{abstract}
+Let $f\in\Z[T]$ be irreducible of degree at least two, with no
+fixed prime divisor. If $N$ has at most $k$ distinct prime factors
+with $k\ge3$, every interval of length $\gg_f k^2\exp\{-c_f(\log\log k)^2\}$
+contains an $n$ with $\gcd(f(n),N)=1$. The same bound holds when
+the roots at each prime are moved independently, with their
+number unchanged. We obtain a quantitative gain at both a lower
+and an upper endpoint of the linear sieve. Near equality would
+put many progressions on a short list of rational lines. One large prime
+usually identifies at most one intercept; at a second prime
+with several forbidden classes, the independent choice of residue
+has probability at most one half of matching it. We also treat
+systems in which such primes have density zero, give a uniform
+count in the presence of exceptional local conditions, and
+identify the exact extremal problem for a family of moving norm
+polynomials. None of these conclusions requires primality of
+the polynomial values.
+\end{abstract}
+
+\smallskip
+\noindent\textbf{Verification status and attribution.}
+The main polynomial root-sieve superlogarithmic bound (Corollary~\ref{cor:poly} and the core case of Theorem~\ref{thm:main} for every irreducible $f\in\Z[T]$ of degree $\ge 2$ with no fixed prime divisor), the quadratic case $T^2+1$, and the Section~\ref{sec:norm} number-field norm equivalence and uniform bound (Proposition~\ref{prop:norm}) have been unconditionally formalized in \textbf{Lean~4.36.0} (214 local proof modules, 49 audited top-level declarations, zero \texttt{sorry}, zero custom axioms; transitive axioms strictly \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}). The exported 74,011-theorem proof closure passes standalone empty-environment \texttt{leanchecker --from-export} replay (Appendix~\ref{app:lean}). The sparse zero-relative-density example of Section~\ref{sec:test} and the arbitrary exceptional-set theorem (Theorem~\ref{thm:exceptions}) remain paper-checked extensions. Constants $c_f,C_f>0$ are existential and non-explicit.
+
+\smallskip
+\noindent
+This work was conducted through human--AI collaboration. The core mathematical proof, refinement, and Lean~4 formalization were developed \emph{primarily by AI systems} (GPT-6.3-Astra via Dots and Codex), reusing our companion Jacobsthal sieve modules and community Mathlib/analytic number theory libraries (notably \texttt{lixiang90}'s \texttt{AnalyticNumberTheory-Lean} as ported in the locked Goldbach proof repository). Gemini~4~Neon (Antigravity) assisted with independent top-level statement and axiom auditing, offline verification packaging, manuscript editing, and the Chinese edition. The human author directed problem selection, workflow orchestration, independent verification, and academic integrity review, and assumes responsibility for the published results. External mathematical peer review remains open and welcome.
+
+
+\tableofcontents
+
+\section{Results and scope}\label{sec:results}
+
+An interval of integers has length equal to its cardinality. For each
+prime $p$, fix an integer $0\le\nu_p\le\min(B,p-1)$, where $B\ge2$
+is a fixed integer. We assume the weighted prime number estimate
+\begin{equation*}
+ \sum_{p\le x}\nu_p\log p=x+O_A(x/\log^A x)
+ \qquad\text{for every fixed }A>0.                       \tag{Q1}\label{Q1}
+\end{equation*}
+The main examples also have
+\begin{equation*}
+ \sum_{\substack{p\le x\\\nu_p\ge2}}\log p\sim\delta x
+ \qquad(\delta>0).                                      \tag{D}\label{D}
+\end{equation*}
+Rather than \eqref{D}, we require only the following lower bound
+on reciprocal mass:
+\begin{equation*}
+ \liminf_{L\to\infty}
+ \sum_{\substack{\exp(L^{.05})\le p\le\exp(.09L)\\\nu_p\ge2}}
+                 \frac1p>0.                            \tag{S}\label{S}
+\end{equation*}
+Indeed, \eqref{D} already gives positive limiting mass on any
+fixed subinterval of the exponent range $(0,.09)$, with
+$p=\exp(tL)$.
+
+A full table consists of arbitrary sets $R_p\subset\Z/p\Z$ of size
+$\nu_p$. For an interval $I$ of $X$ consecutive integers put
+\[
+ T(X,v)=\#\{n\in I:n\bmod p\notin R_p\text{ for all }p<X^{1/v}\},
+ \qquad C=\prod_p\frac{1-\nu_p/p}{1-1/p}.
+\]
+The interval and table are suppressed in the notation. In the
+covering problem, use at most $k$ distinct primes and at most
+$\nu_p$ classes at each selected prime. Write $H_\nu(k)$ for
+the largest length that can be covered completely. Thus a least
+length guaranteeing a survivor is $H_\nu(k)+1$, not $H_\nu(k)$.
+The maximum exists: inclusion--exclusion in an interval of length
+$X$ gives at least $X(B+1)^{-k}-(1+B)^k$ survivors. Empty
+intervals are allowed here.
+
+\begin{theorem}\label{thm:main}
+Suppose \eqref{Q1} and \eqref{S} hold. Then $0<C<\infty$. With
+$u=\log X$, for all sufficiently large $X$ one has
+\begin{equation*}
+ 2-\frac{uT(X,3)}{CX}\gg\frac{(\log u)^2}{u},
+ \qquad T(X,2)\gg \frac{X(\log u)^2}{u^2}.              \tag{Q2}\label{Q2}
+\end{equation*}
+For some $c>0$ and every $k\ge3$,
+\begin{equation*}
+ H_\nu(k)\ll k^2\exp\{-c(\log\log k)^2\}.               \tag{Q3}\label{Q3}
+\end{equation*}
+Constants may depend on the fixed multiplicity data in
+\eqref{Q1}, \eqref{S} and on $B$, but not on the classes, interval
+or primes selected. The classes can vary with all parameters.
+\end{theorem}
+
+The saving in \eqref{Q3} beats every fixed power of $\log k$;
+it does not save a fixed power of $k$. In Section~\ref{sec:cover}
+we give a lower bound for the number of survivors, even with
+some exceptional primes. In particular the second inequality
+of \eqref{Q2} gives many survivors precisely at the point where
+the usual lower linear sieve function vanishes.
+
+\begin{corollary}\label{cor:poly}
+Fix $f\in\Z[T]$ irreducible over $\Q$, of degree $d\ge2$, without
+a fixed prime divisor. Let $\nu_p$ count its distinct roots in
+$\F_p$. Theorem~\ref{thm:main} applies. In particular, the
+following upper bounds hold for intervals with no survivor, for
+large values of the indicated parameter:
+\[
+\begin{array}{ll}
+ \text{survival condition}&\text{upper bound for interval length}\\[2pt]
+ \gcd(f(n),N)=1,\ \omega(N)\le k
+       &\ll_f k^2 e^{-c_f(\log\log k)^2},\\
+ p\nmid f(n)\ \text{for every }p\le z
+       &\ll_f (z/\log z)^2 e^{-c_f(\log\log z)^2},\\
+ \gcd(f(n),N)=1,\ N\to\infty
+       &\ll_f (\log N/\log\log N)^2 e^{-c_f(\log\log\log N)^2}.
+\end{array}
+\]
+Here $N$ is a positive integer, $\omega(N)$ counts its distinct
+rational prime factors, and $c_f>0$ can be decreased between lines.
+\end{corollary}
+\begin{proof}
+Outside finitely many primes (in particular excluding primes
+dividing the leading coefficient or discriminant), $\nu_p$ is
+the number of fixed points of Frobenius on the roots in the
+splitting field. This follows by reducing the distinct roots
+at an unramified prime above $p$ and using the $p$-power map.
+For this fixed field, the unconditional Chebotarev theorem
+\cite[Theorem~1.3, (1.7)]{LO} counts each conjugacy class up to
+$x$ with error $O_{f,A}(x/\log^A x)$ for every fixed $A$.
+Any exceptional zero in that theorem is fixed and less than one.
+Partial summation gives the corresponding logarithmic prime weights.
+The action is transitive, so its mean number of fixed points is
+one by double counting pairs $(g,\xi)$ with $g\xi=\xi$. The identity
+fixes at least two roots. Thus both \eqref{Q1} and \eqref{D}
+hold. For the last two estimates use respectively
+$\pi(z)\ll z/\log z$ and $\omega(N)\ll\log N/\log\log N$
+(the product of $k$ distinct primes is at least $k!$).
+\end{proof}
+
+\paragraph{Comparison with other gap problems.}
+Ford, Konyagin, Maynard, Pomerance and Tao
+\cite[Definition~1, Theorem~1 and Example~2]{FKMPT}
+give \emph{lower} bounds for large gaps in sieved sets, including
+the polynomial system with small primes omitted. We study upper
+bounds, with a quantitative version of the dimension-one
+hypothesis and the additional multiplicity hypothesis \eqref{S}.
+We do not require their theorem. The function of Kalmynin and
+Konyagin \cite{KK} allows an additive parameter in $x+f(i)$;
+shifting the argument of a fixed polynomial is a different
+operation. For $f(n)=n^2+1$ we can in fact move to $n^2+b^2$
+uniformly in the integer $b$ when $(b,N)=1$, as explained in
+Section~\ref{sec:norm}. We distinguish that restriction from
+the unrestricted ideal problem of Martin \cite{Martin}.
+
+\paragraph{Plan of the proof.}
+A prime in a progression can be used with any of its forbidden
+residues. We call the choice of one such residue a \emph{colour}.
+The first-return procedure in Section~\ref{sec:return} keeps
+these colours uniform and independent, while propagating almost
+maximal upper counts to small intervals. An enlarged quadratic
+sieve weight detects the resulting discrepancy in single residue
+classes. A product of short lists of sampled primes supplies
+enough terms to detect it, but costs few enough bits to permit
+grouping the intervals by their records. Interpolation turns the
+records into a short list of rational intercepts. One large prime
+and its colour almost always determine at most one intercept.
+A second prime with two or more colours then rules it out with
+probability at least one half. The last step is absent for the
+one-class sieve. The proof does not use a one-class Jacobsthal
+bound as an input.
+
+\section{Signed errors on real intervals}\label{sec:errors}
+
+We use natural logarithms throughout. By partial summation in
+\eqref{Q1}, for every fixed $A$,
+\[
+ \sum_{p<e^t}\frac{\nu_p}p=\log t+c_\nu+O_A(t^{-A}),\qquad
+ V(t):=\prod_{p<e^t}(1-\nu_p/p)=\frac{Ce^{-\gamma}}{t}+O_A(t^{-A}).
+\]
+For the product, compare logarithms with the ordinary Mertens
+product. The linear difference has a convergent tail of arbitrary
+logarithmic order by \eqref{Q1} and the prime number theorem;
+higher powers have tail $O_B(e^{-t})$. This proves $0<C<\infty$,
+and the ordinary Mertens constant fixes the leading coefficient.
+
+Define $g$ multiplicatively, supported on squarefree integers,
+by $g(1)=1$ and $g(p)=\nu_p/(p-\nu_p)$. We need
+\begin{equation*}
+ H(x):=\sum_{d\le x}g(d)=C^{-1}\log x+O(1)\qquad(x\ge1).
+                                                             \tag{Q4}\label{Q4}
+\end{equation*}
+First $H(x)\ll 1+\log x$ by the Euler product. Set
+$J(t)=\int_0^t H(e^w)\,\dd w$. Since
+$\sum_{p\le x}g(p)\log p=\log x+O(1)$,
+\[
+ \begin{aligned}
+ tH(e^t)-J(t)
+ &=\sum_{n\le e^t}g(n)\log n
+ =\sum_{d\le e^t}g(d)\sum_{\substack{p\le e^t/d\\p\nmid d}}g(p)\log p\\
+ &=J(t)+O(1+t).
+ \end{aligned}
+\]
+Removing the coprimality restriction costs at most
+$H(e^t)\sum_p g(p)^2\log p$. Thus $(J(t)/t^2)'=O(t^{-2})$
+almost everywhere for $t\ge1$. Integration and the displayed identity
+give $H(e^t)=a t+O(1)$. By partial summation,
+$a=\lim_{s\downarrow0}s\sum_n g(n)n^{-s}$. On dividing the
+Dirichlet series by $\zeta(1+s)$ the remaining Euler product is
+$\prod_p(1+g(p)p^{-s})(1-p^{-1-s})$; the linear part of its
+logarithm is continuous at $0$ by \eqref{Q1}, and the rest converges
+absolutely there. Its value at zero is $C^{-1}$, proving \eqref{Q4}.
+
+\subsection{Normalization}
+Use signs $i=\pm1$ and functions $P_i$ on $[1,\infty)$. Initially
+$P_+=2$ for $1\le s\le3$, $P_-=0$ for $1\le s\le2$; thereafter
+\[
+ P_i'(s)=\frac{P_{-i}(s-1)}{s-1}.
+\]
+The estimate needed below is
+$P_i(s)=e^{-\gamma}s+O(1/\lfloor s-1\rfloor!)$.
+For clarity, the half-difference is the Dickman function $\rho(s-1)$:
+$\rho=1$ on $[0,1]$, and $t\rho'(t)=-\rho(t-1)$ for $t>1$.
+The identity $t\rho(t)=\int_{t-1}^t\rho(v)\,\dd v$ gives positivity
+by a first-zero argument and hence monotonicity and the factorial
+bound. The half-sum divided by $s$ is Buchstab's function
+$\omega_0(s)$, equal to $1/s$ up to $2$, with
+$s\omega_0'(s)=\omega_0(s-1)-\omega_0(s)$ thereafter.
+On successive unit intervals, integration of $(s\omega_0(s))'$
+gives $0\le\omega_0\le1$. If $M_n$ is the essential supremum of
+$|\omega_0'|$ on $[n,\infty)$, then $M_n\le M_{n-1}/n$ for $n\ge2$.
+Thus the limit exists and
+$s|\omega_0(s)-\omega_0(\infty)|\ll1/\lfloor s-1\rfloor!$.
+For $W(t)=\int_1^\infty\omega_0(s)e^{-ts}\,\dd s$, integration
+by parts gives $-tW'(t)=e^{-t}(1+W(t))$, so
+\[
+ 1+W(t)=\exp\left(\int_t^\infty e^{-w}\frac{\dd w}{w}\right),
+ \qquad \lim_{t\downarrow0}tW(t)=e^{-\gamma}.
+\]
+This identifies $\omega_0(\infty)$. The last limit uses the
+standard integral for Euler's constant, equivalently
+$\Gamma'(1)=-\gamma$.
+
+\subsection{An interval estimate with summable error}
+In a half-open real interval of length $e^h$ let $T(t)$ count the
+integers avoiding the prescribed classes for $p<e^t$. Put
+\[
+ \begin{gathered}
+ s=h/t,\qquad D_i(h,t)=i\big[hP_i(s)-h^2 e^{-h}T(t)/C\big],
+ \\ c(h)=h/(1000\log h),\qquad f_0(s)=e^{-1.01\max(3,s)}.
+ \end{gathered}
+\]
+The notation $D_i$ always refers to the actual interval and its own
+table. There is a fixed $K>0$ such that for all large $h$,
+\begin{equation*}
+ D_i(h,t)\ge-Kf_0(h/t)\qquad(c(h)\le t\le h).
+                                                          \tag{Q5}\label{Q5}
+\end{equation*}
+
+If $1\le s\le2$, the lower estimate is immediate. For the upper
+estimate set $Q_0=\lceil e^{h/2}\rceil-1$. Every prime at most
+$Q_0$ has at least $\nu_p$ classes empty of survivors.
+Montgomery--Vaughan \cite[Corollary~1, (1.7)--(1.8)]{MV}
+therefore gives, when $T(t)>0$,
+\[
+ \frac1{T(t)}\ge \sum_{d\le Q_0}
+      \frac{g(d)}{e^h+1+\tfrac32 dQ_0}
+ \ge e^{-h}\left(\frac h{2C}-O(1)\right).
+\]
+Here \eqref{Q4} gives $\sum_{d\le Q_0}d g(d)=O(Q_0)$.
+Consequently $D_+\ge-K_0$ for a constant fixed before $K$.
+
+For $c(h)\le a\le t\le h/2$, sort integers newly removed by their
+least new prime $p$ and its colour $\alpha\in R_p$. Write
+$n=\alpha+px$ with $0\le\alpha<p$. The interval for $x$ is the
+real inverse image, of length $e^h/p$. For each smaller prime $j$
+the inherited table is $(R_j-\alpha)p^{-1}\bmod j$, still with
+$\nu_j$ distinct elements. Denote the child's log length by
+$h_p=h-\log p$ and put $w_p=(h/h_p)^2/p$. Then
+\begin{equation*}
+ D_i(h,t)=D_i(h,a)+
+ \sum_{e^a\le p<e^t}\sum_{\alpha\in R_p}w_pD_{-i}(h_p,\log p)
+ +O(h^{-1500}).                                        \tag{Q6}\label{Q6}
+\end{equation*}
+Indeed, the count terms cancel exactly. After division by $ih$ the
+remaining difference is
+\[
+ P_i(s)-P_i(h/a)
+ +\sum_{e^a\le p<e^t}\frac{\nu_p}p(1+1/v_p)P_{-i}(v_p),
+ \qquad v_p=h/\log p-1.
+\]
+The sum with continuous density $\dd v/(1+v)$ over
+$[s-1,h/a-1]$ gives exact cancellation. Both the supremum and
+total variation of the integrand before the density are bounded
+by a power of $\log h$ on $1\le v\le1000\log h$. Partial summation
+using \eqref{Q1} proves \eqref{Q6}. No endpoint is rounded in this step.
+
+At $a=c(h)$ one has $|D_i(h,a)|\ll h^{-1500}$. Use the two
+Bonferroni truncations at orders $j=\lfloor500\log h\rfloor$
+and $j-1$. Every modulus is at most $e^{h/2}$, with at most
+$B^j$ simultaneous classes by the Chinese remainder theorem
+(CRT), so the rounding error in the count is $O(e^{h/2}B^j)$.
+In the independent model the absolute tail starting at $j$ is
+at most
+\[
+ 100^{-j}\exp\left(100\sum_{p<e^a}\nu_p/p\right)\ll h^{-1700}.
+\]
+Use the estimate for $V(a)$ and the factorial decay above.
+
+For $s\ge2$ the part of the child sum with $v_p\ge2$ has
+continuous contraction bound
+\[
+ \int_{\max(2,s-1)}^\infty\frac{v+1}{v^2}f_0(v)\,\dd v
+ \le .995 f_0(s).
+\]
+To check it, change the exponent $1.01$ to $1$; restoring it can
+increase the ratio by at most $e^{.01}$. At exponent $1$ the ratio
+is $\log(3/2)+1/2$ for $s\le3$ and $e/(s-1)$ for $s\ge4$.
+For $x=s-1\in[2,3]$ it is $e^{x-2}(\log(3/x)+1/x)$. Its derivative
+has the sign of $\log(3/x)-1/x^2$, which is decreasing and changes
+sign between $2.58$ and $2.59$. The maximum is less than $.98$.
+The discrete upper estimate has an additional error
+$O(f_0(s)/a)$ by monotonicity and partial summation. The primes
+with $v_p<2$ occur only for $s<3$ and cost $O(K_0)$ in total,
+independent of $K$. All children satisfy $h/2\le h_p\le h-2$ and
+$c(h_p)\le a$ at large $h$. Since $f_0(s)\ge h^{-1010}$,
+\eqref{Q6} with $a=c(h)$ now proves \eqref{Q5} by induction on
+$\lfloor h\rfloor$, choosing $K$ to absorb the fixed costs and
+a bounded initial range of $h$.
+
+\paragraph{A comparison obtainable already here.}
+Without the multiplicity hypothesis \eqref{S}, \eqref{Q5} implies
+$H_\nu(k)\ll(k\log(3k))^2$. Indeed, sieve an interval of length $m$
+up to $y=e^{-A_0}\sqrt m$ with $A_0$ a large fixed constant,
+completing the classes as necessary. With $L=\log m$,
+$P_-(s)=2\log(s-1)$ for $2\le s\le3$ and
+$LP_-(L/\log y)\to 8A_0$. Thus at least $\gg m/L^2$ points
+survive. In each class for $y\le p\le m^{2/3}$ the surviving
+points are covered by the square-root upper estimate on the
+index interval, of length $m/p+O(1)$: the required small primes
+are below $y$. This gives $O_{A_0}(\sqrt m/L)$ per class, and
+larger primes satisfy the same bound trivially. Complete coverage
+would force $\sqrt m\ll kL$, as asserted.
+
+\section{First returns with independent colours}\label{sec:return}
+
+For an integer interval of length $X$ define its energy by
+\[
+ E(X)=K+1+D_+(\log X,\tfrac13\log X)\ge1 .
+\]
+If the upper estimate in \eqref{Q2} fails, there are tables on
+$[0,m)\cap\Z$ with $m\to\infty$ for which
+\begin{equation*}
+ E(m)=o(\ell^2),\qquad L=\log m,\quad\ell=\log L .
+                                                           \tag{Q7}\label{Q7}
+\end{equation*}
+Here we translate the interval into the table and use \eqref{Q5}.
+We will contradict \eqref{Q7}. The letters $L,\ell$ continue to
+refer to the original $m$ after passing to shorter intervals.
+
+\subsection{One return}
+
+At a starting interval $[0,X)$ of log length $u=\log X$, use
+\[
+ c_0(1+\log u)^{-.98}\le\eps\le\eps_0<.1,\quad
+ a=\eps u/3,\quad \tau=1.04 ,
+\]
+where $c_0,\eps_0>0$ are fixed. Begin at $(h,t,i)=(u,u/3,+)$.
+From a live node choose $a\le\log p<t$ and one colour; pass to
+$(h-\log p,\log p,-i)$ with the actual interval and table of
+\eqref{Q6}. Stop at the first \emph{positive even} number of
+steps with $s=h/t\le3$. Write $\EE$ for the set of these
+return paths. Other nodes are live, including nodes that have
+no children but do not meet the stopping rule. Live plus nodes
+have $s\ge3$; live minus nodes have $s\ge2$. At a return,
+$1\le s\le3$. There are at most $3/\eps$ steps.
+
+Write $e$ for the product of primes on a path and $r=h/u$ for
+its residual ratio. The product of the transition weights is
+$w=1/(er^2)$. For a return,
+$\eps/3\le r\le3/5$. In fact the final prime has logarithm at
+least $h/3$, and the penultimate prime is larger. The original
+progression is $b+e x$ with $0\le b<e$; its integer indices
+begin at zero. We restart from
+\[
+ [0,Y_e),\qquad Y_e=\lceil X/e\rceil-1,
+\]
+which deletes at most one index. The final prime is strictly
+larger than $Y_e^{1/3}$. Hence all the classes needed at the
+new cube-root cutoff are inherited, and the cutoff can only
+have been relaxed. The two return estimates are
+\begin{equation*}
+ \sum_{\EE} w=1+O(\eps^\tau),\qquad
+ \sum_{\EE} w E(Y_e)\le E(X)+O(\eps^\tau).
+                                                            \tag{Q8}\label{Q8}
+\end{equation*}
+In particular a live node with no children has not been assigned
+any fictitious return mass.
+
+\subsection{A quantitative estimate for the return tree}
+
+Let $\cR$ sum a function of children with weights $w_p$, over
+all primes and colours at the parent. For live nodes set
+\[
+ H_+(s)=e^{-s},\qquad
+ H_-(s)=1.02(1+1/z)e^{-z}/z,\quad z=\max(3,s-1),
+ \qquad A=(a/h)^\tau H_i(s).
+\]
+We claim
+\[
+ \cR(A\one_{\rm live})\le .9995 A,\qquad
+ \cR((a/h)^\tau\one_{\rm return})\ll A ,
+\]
+with functions inside $\cR$ evaluated at child heights. The second
+claim follows since a parent of a return is a minus node with
+$2\le s\le4$, and $h/4\le\log p<h/2$ on the relevant transitions.
+
+For the first, after division by $(a/h)^\tau$ the continuous kernel
+is $K_b(v)=(1+1/v)^b/v$ with $b=1+\tau$ and $v=h/\log p-1$.
+The plus-parent integral starts at $s-1$, the minus-parent integral
+at $z$; we increase the upper endpoint to infinity. For a minus
+parent,
+\[
+ \int_z^\infty K_2(v)e^{-v}\,\dd v\le (1+1/z)e^{-z}/z .
+\]
+This follows by differentiating the right side; the resulting ratio
+to $H_-(s)$, including $(4/3)^{.04}<1.013$, is at most
+$1.013/1.02$.
+
+For a plus parent, first take $b=2$ and omit the factor $1.02$ in
+$H_-$. For $v\ge4$ the integrand becomes
+$e^{1-v}(v+1)^2/(v^2(v-1)^2)$. Since
+$(v+1)^2/v^2\le1+2/(v-1)$, the integral from $b_0\ge4$ to
+infinity is at most $e^{1-b_0}/(b_0-1)^2$.
+Thus the ratio to $H_+(s)$ for $s\ge5$ is at most $e^2/9$.
+For $x=s-1\in[2,4]$ the ratio is at most
+\[
+ J_0(x)=e^{x-2}\left[
+ \frac49\left(\log(4/x)+2/x-1/2+1/(2x^2)-1/32\right)+.113\right].
+\]
+Here $e^{2-x}J_0'(x)$ is decreasing since $e^{x-2}K_2(x)$
+is increasing. Also $J_0'(3.5)<-.006$, so at an interior maximum
+one may bound $J_0$ by $\tfrac49e^{1.5}K_2(3.5)$. The maximum
+of this number and $J_0(2)$ is less than $.95$. The restored
+ratio is at most $.95\cdot1.02\cdot1.017<.999$, using
+$(3/2)^{.04}<1.017$.
+
+The discrete sum differs from its \emph{truncated} integral by
+$O(a^{-10})$ by \eqref{Q1} and partial summation, with any
+boundary prime included in the error. The bound is $o(H_i(s))$
+since $s\le u/a\ll_{c_0}(1+\log u)^{.98}=o(\log u)$.
+Summing the two claims by depth gives
+\begin{equation}
+ \sum_{\rm live} w A\ll\eps^\tau,\qquad
+ \sum_{\EE}w(a/h)^\tau\ll\eps^\tau .                      \label{eq:tail}
+\end{equation}
+In these sums $w$ is the path weight to the indicated node.
+The constants here and in \eqref{Q8} can be taken independent
+of $c_0$; the starting threshold for $u$ may depend on $c_0$.
+
+Define
+\[
+ \alpha_i(s)=\tfrac i2(P_i(s)-sP_i'(s)).
+\]
+At $s=2$ for the minus sign take the right derivative. On the
+plus terminal interval $[1,3]$, $\alpha_+=1$. In the interiors
+of the corresponding live ranges, the differential equations
+give
+\[
+ \alpha_i'(s)=-\frac{s}{(s-1)^2}\alpha_{-i}(s-1),\qquad
+ |\alpha_i(s)|\ll e^{-1.01s}.
+\]
+The decay follows from the factorial estimate and the derivative
+formula for $P_i$. On the ranges used, the functions are continuous
+with bounded piecewise derivatives. With $y=h/a$, integrate and
+use \eqref{Q1} to obtain
+\[
+ \cR\alpha_{-i}
+ =\int_{s-1}^{y-1}\frac{v+1}{v^2}\alpha_{-i}(v)\,\dd v+O(a^{-10})
+ =\alpha_i(s)-\alpha_i(y)+O(a^{-10}).
+\]
+Both $a^{-10}$ and $e^{-1.01y}$ are $O(A)$:
+$y\le u/a=o(\log u)$, $s\le y$, and $H_i(s)\gg e^{-s}/(1+s)$.
+Since $\alpha_+=1$ at the start and at each return, telescoping
+with the path weights and \eqref{eq:tail} proves the first part
+of \eqref{Q8}.
+
+Telescope \eqref{Q6} in the same way. Throughout the tree
+$a\ge c(h)$, so $D_i(h,a)\ge-O(e^{-1.01y})$ by \eqref{Q5}.
+Consequently the sum of $wD_+(h,t)$ at returns, before restarting,
+is at most $D_+(u,u/3)+O(\eps^\tau)$. Replacing the residual
+interval by $[0,Y_e)$ and relaxing its cutoff increases this
+upper defect by at most $O(h^2e^{-h})$: $P_+=2$ at both
+arguments, and $h^2e^{-h}$ decreases in this range. Charge this
+cost to the second part of \eqref{eq:tail}, then add $K+1$ using
+the first part of \eqref{Q8}. This proves the second part.
+
+\subsection{Iteration without conditioning on success}
+
+Set $U_*=L^{.01}$. At each restart with $u>2U_*$ use
+$\eps=c_0(1+\log(u/U_*))^{-.98}$ and choose a return at random
+with probability proportional to $w$. Otherwise stop. Fix $c_0$
+small enough that the normalizing sums are in $[1/2,2]$ for
+large $m$. The next log length $u'$ satisfies
+\[
+ ru-\log 2\le u'\le ru,\qquad \eps u/4\le u'\le .61u.
+\]
+The last window has $\log X\asymp U_*$: for $u>2U_*$
+the quantity $\eps u$ is bounded below by a fixed positive
+multiple of $U_*$. The number of restarts is $O(\ell)$, and
+$\sum\eps^\tau\ll1$ along every path by geometric decrease of
+$u$ and $.98\tau>1$. Products of the normalizing factors and
+their reciprocals are thus bounded. By \eqref{Q8} and $E\ge1$,
+the conditional expectation of the next energy is at most
+$(1+C'\eps^\tau)$ times the current one. Dividing by the running
+product of these factors gives a nonnegative supermartingale with
+bounded stopping time. By \eqref{Q7}, the mean final energy is
+$o(\ell^2)$. Markov's inequality supplies a collection of
+\emph{good} terminal windows of probability $1-o(1)$ on which
+$E(X)=o(\ell^2)$ uniformly.
+
+Denote the full product of primes on the path by $d$, and the least
+nonnegative CRT representative by $b_d$ (the notation includes
+the choice of colours). The final window is $b_d+dx$,
+$0\le x<X$, with classes $(R_j-b_d)d^{-1}\bmod j$ for
+$j<X^{1/3}$. All path primes are strictly larger than $X^{1/3}$.
+Each restart divides the length error by $e$ and adds at most
+$1$, so $0\le m/d-X\le2$ and $d\ge m^{.9}$. The primes are
+strictly decreasing across, as well as within, restarts.
+The return rule recovers all cuts from the primes, and the
+original colours are recovered from $(d,b_d)$, not necessarily
+from $d$ alone. In total we use $O(\ell^{1.98})$ primes, and
+$\prod r\ge(\log X)/L$. Hence
+\begin{equation*}
+ \PP(d,b_d)\ll L^2/d,\qquad
+ \#\{b:(d,b)\text{ possible}\}\le B^{O(\ell^{1.98})}.
+                                                            \tag{Q9}\label{Q9}
+\end{equation*}
+Conditional on the primes, their original colours remain independent
+and uniform: restarting, the normalizing sums and stopping depend
+only on the primes and nominal lengths. In particular the
+probability law has \emph{not} been conditioned on goodness.
+
+\section{Enlarging a quadratic sieve weight}\label{sec:cart}
+
+Fix a good terminal window of length $X$ and denote its inherited
+classes by $R'_j$. Throughout this section a \emph{labelled prime}
+means simply one with $\nu_p>0$. We construct a short record
+that predicts one inherited class at many primes and that need not
+specify $(d,b_d)$.
+
+\subsection{Two further primes}
+Choose a labelled $p$ in $X^{.27}\le p<X^{.28}$ and a colour
+$b_p\in R'_p$, always taking the least nonnegative representative.
+Put
+\[
+ Y=\lceil X/p\rceil-1,\qquad A_j=(R'_j-b_p)p^{-1}\pmod j
+ \quad(j<p).
+\]
+For $Y^{.36}\le q<Y^{.365}$ one has $q<p$ since
+$.365\cdot .73<.27$. Write $W_q=Y/q$ and let $N_q(c)$ count
+the $0\le x<Y$ with $x\equiv c\bmod q$ avoiding $A_j$ at
+all primes $j<q$. We can choose $p,b_p$ and a full dyadic interval
+$Q<q\le2Q$ inside the specified range so that with some $c_q\in A_q$
+at each labelled prime of the interval,
+\begin{equation*}
+ \E_q e_q\ll E(X)=o(\ell^2),\qquad
+ e_q=\left[\log W_q\left(2-\frac{(\log W_q)N_q(c_q)}{CW_q}\right)
+         \right]_+.                                      \tag{Q10}\label{Q10}
+\end{equation*}
+Here $[y]_+=\max(y,0)$ and $\E_q$ denotes the uniform average
+over just those labelled primes, numbering $\asymp Q/\log Q$
+by \eqref{Q1} and boundedness.
+
+Indeed, apply the one-return estimate with fixed small $\eps$,
+retaining the true terminal defects before restart. The indicated
+pairs return after exactly two steps; the final $s$ is in a
+compact subinterval of $(1,2)$. Replacing the index interval
+after the first step by $[0,Y)$ deletes at most one integer.
+Its length changes by at most one, so each final defect changes
+by $O(1)$, since the lengths in the last step are large and
+$N_q(c)\le W_q+1$. The negative part of every terminal defect
+is bounded by \eqref{Q5}, and the total terminal weight is bounded.
+Keeping these two bands thus gives
+$\sum_{p,b_p,q,c}(1+e_q(c))/(pq)\ll E(X)$ over all legal colours,
+where $e_q(c)$ uses $c$ in place of $c_q$. Each band's
+colour-weighted reciprocal mass is bounded below, uniformly in
+the preceding choices. Discarding incomplete end intervals in
+the second band removes $o(1)$ of that mass. First average over
+$p,b_p$ and the full dyadic intervals; within an interval the
+weights $1/q$ are comparable. Taking a minimizing colour at
+each $q$ proves \eqref{Q10}.
+
+\subsection{An extended set of denominators}
+Use the following parameters, all logarithmic factors referring
+to the original $m$:
+\[
+ \begin{gathered}
+ b_*=10^{-7}\ell^2,\quad F=e^{b_*},\quad
+ h=\lfloor\ell/400\rfloor,\qquad n_*=\lfloor L^{.01}\rfloor,\\
+ W=Y/Q,\quad D_0=\sqrt W/L^A,\quad D_1=\sqrt{WF},
+ \qquad A=100(B+1).
+ \end{gathered}
+\]
+Here $h$ is now an integer number of sampling positions. We have
+$n_*^h\ge F^{200}$, $D_1<Q$ and $\log Q\asymp L^{.01}\gg\ell^2$.
+Let $\cP$ consist of labelled primes
+$F^{10}<j\le Y^{1/(100h)}$. The set $\A$ comprises $d_0\le D_1$
+with $g(d_0)>0$ for which either $d_0\le D_0$ or $d_0$ has at least
+$h$ prime divisors in $\cP$. We have
+\begin{equation*}
+ \tfrac12\log W+.4b_*\le CH_0\le\tfrac12\log W+b_*,
+ \qquad H_0=\sum_{d_0\in\A}g(d_0).                    \tag{Q11}\label{Q11}
+\end{equation*}
+
+To see this, the $g$-mass on $(D_0,D_1]$ is
+$H'=C^{-1}(b_*/2+A\ell)+O(1)$ by \eqref{Q4}. For $a$ the
+product of one or two distinct primes in $\cP$, the probability
+of divisibility by $a$ under this normalized mass is
+\[
+ \prod_{j\mid a}\frac{\nu_j}j\,
+       \big(1+O(1/H'+F^{-10})\big).
+\]
+Divide both endpoints by $a$ and use \eqref{Q4}. To enforce
+coprimality to $a$, discard for each $j\mid a$ mass at most
+$g(j)(H'+O(1))$ on the divided interval. All endpoints remain
+large even after these divisions, and
+$g(j)=(\nu_j/j)(1+O_B(F^{-10}))$. Consequently the number of
+$\cP$-factors has mean $(.01+o(1))\ell$ by \eqref{Q1}, and
+variance $O(\ell+\ell^2/H')$. Chebyshev's inequality discards
+only $o(H')$ mass from this band. This gives \eqref{Q11}.
+
+Let $I_j(x)=\one_{x\bmod j\in A_j}$ for a prime $j$ and
+$I_v=\prod_{j\mid v}I_j$ for squarefree $v$. For a colour
+assignment $\sigma$ at the primes of $v$ let $I_{v,\sigma}$ denote
+its single CRT class, so $I_v=\sum_\sigma I_{v,\sigma}$. Put
+\[
+ \begin{aligned}
+ G(x)&=\sum_{d_0\in\A}\prod_{j\mid d_0}
+              \frac{\nu_j-j I_j(x)}{j-\nu_j},&
+ G^2&=\sum_v\lambda_v I_v,\\
+ R_{v,\sigma}(q,c)&=
+ \sum_{\substack{0\le x<Y\\x\equiv c\bmod q}}I_{v,\sigma}(x)-W_q/v .
+ \end{aligned}
+\]
+Expand using $I_j^2=I_j$. Each $v$ is squarefree, $v\le WF$
+and every prime dividing it is below $Q$. In particular each
+$|R_{v,\sigma}|\le1$. In the model of independent uniform
+residues, the factors in $G$ have mean zero and second moment
+$g(j)$. Thus
+$\sum_v\lambda_v\prod_{j\mid v}(\nu_j/j)=H_0$.
+Every survivor counted by $N_q(c_q)$ has $G=H_0$. Hence
+\begin{equation*}
+ \E_q\sum_{v,\sigma}\lambda_v R_{v,\sigma}(q,c_q)
+ \ \ge\ \E_q(H_0^2N_q(c_q)-W_qH_0)\ \gg W b_* .
+                                                        \tag{Q12}\label{Q12}
+\end{equation*}
+In fact $N_q(c_q)\ge CW_q(2-e_q/\log W_q)/\log W_q$.
+The right-hand summand in \eqref{Q12} is therefore at least
+$W(c_1 b_*-c_2e_q)$ for fixed positive constants, by
+$W/2\le W_q\le W$ and \eqref{Q11}. Apply \eqref{Q10}.
+
+\subsection{Truncation and the cost of recording colours}
+The coefficient of $I_{v'}$ in $G$ has absolute value at most
+$H(D_1)\prod_{j\mid v'}j/(j-\nu_j)\ll L^2$, by extending
+the product to all primes up to $D_1$. The two factors of
+$G^2$ can distribute each prime of $v$ in three ways. Thus
+\[
+ |\lambda_v|\ll L^4 3^{\omega(v)},\qquad
+ \sum_{\substack{v\le T\\\sigma}}|\lambda_v|^b
+       \ll_{b,B} T L^{4b+B3^b}\quad
+       (1\le T\le WF,\ b\in\Z_{\ge1}).
+\]
+For the second inequality there are at most $B^{\omega(v)}$
+colourings; majorize $(B3^b)^{\omega(v)}$ on squarefree integers
+by the ordered divisor function $\tau_{B3^b}(v)$ and use
+$\sum_{v\le T}\tau_j(v)\le T(1+\log T)^{j-1}$.
+Keep only
+\[
+ W/L^A<v\le WF,\qquad 0<|\lambda_v|\le F^{1/20}.
+\]
+The lost absolute contribution to \eqref{Q12} is $o(W)$:
+use $b=1$ on the short range and $b=101$ on the large coefficients,
+where the bound is $O_B(W F^{-4}L^{404+B3^{101}})$. Fixed powers
+of $L$ are negligible relative to $F$, unlike general $Y^{o(1)}$.
+
+Every remaining $v$ divides $[d_0,d_0']:=\lcm(d_0,d_0')$ for
+some $d_0,d_0'\in\A$, at least one of which exceeds $D_0$
+since $D_0^2<W/L^A$. Moreover $[d_0,d_0']/v\le FL^A<F^{10}$.
+Thus all $h$ marked primes from the large denominator remain in
+$v$. Canonically remove its $h$ largest prime divisors belonging
+to $\cP$, writing
+\[
+ v=a p_1\cdots p_h,\qquad B_i\le p_i<2B_i,\qquad P_*=\prod_{i=1}^h B_i,
+ \qquad \frac{W}{2^h L^A}<aP_*\le WF,\quad P_*\le Y^{.01},
+\]
+where $B_i$ are powers of two and the primes are in decreasing
+order. Group by $a$, its assigned colours, the boxes $B_i$, and
+the colour indices $\sigma_i\in[1,B]$ at the $h$ positions,
+using a fixed ordering of each local set. In a group extend to
+all ordered tuples of distinct primes in their boxes. A
+noncanonical tuple, an invalid colour, or any failure of the
+original restrictions gives the value zero. If $N_{\bf B}$
+is the number of extended tuples, then
+\begin{equation*}
+ \sum_{\rm groups} N_{\bf B}
+ \ll WF L^B B^h\left(\sum_{\text{eligible boxes }R}
+       \frac{\#\{p\in[R,2R)\}}{R}\right)^h
+ \le WF^{1.01}.                                         \tag{Q13}\label{Q13}
+\end{equation*}
+Indeed $a\le WF/P_*$, and the number of possible colourings
+summed over such $a$ is at most $(WF/P_*)(1+\log(WF))^B$.
+The parenthesis is $O(\ell)$ by the prime harmonic sum; the
+extra logarithmic cost is $O_B(\ell\log\ell)=o(b_*)$.
+
+\subsection{One sample for all tested primes}
+
+In each box use a uniform random permutation of its primes,
+independently between boxes. Assign disjoint consecutive blocks
+of $n_*$ primes to positions sharing a box. This is possible
+since $B_i\ge F^{10}/2$. Pick one index in each block. Every
+fixed index vector has the uniform distribution on the
+$N_{\bf B}$ tuples, even for repeated boxes; different vectors
+need not be independent. Average first with group weights
+$N_{\bf B}$ and then over these permutations. By
+\eqref{Q12}--\eqref{Q13}, some group and one realization satisfy
+\[
+ Z_q(c)=n_*^{-h}\sum_{\rm index\ vectors}\lambda_v R_{v,\sigma}(q,c),
+ \qquad \E_q Z_q(c_q)\ge F^{-1.1}.
+\]
+Here and below invalid terms are zero. This uses the signed sum
+itself, not the expectation of its absolute value. Since
+$|Z_q|\le F^{1/20}$, for at least an $F^{-2}$ proportion of
+the tested $q$ we have $c_q\in\cT_q$, where
+\begin{equation*}
+ \cT_q=\{c\bmod q:Z_q(c)\ge F^{-1.2}\},\qquad
+ \E_q\frac{|\cT_q|}{q}\le F^{-100}.                       \tag{Q14}\label{Q14}
+\end{equation*}
+
+To prove the size estimate, let $r_a$ be the least nonnegative
+representative of the fixed class modulo $a$, including $r_1=0$.
+Write $x=r_a+at$. The length $N=Y/a+O(1)$ of the index interval
+satisfies
+\[
+ QP_*/F\ll N\ll QP_*2^hL^A,\qquad
+ 4^hP_*^2=o(N),\qquad N<Q^2.
+\]
+Define $g_*(t)$ by averaging
+$\lambda_v I_{v,\sigma}(r_a+at)$ over index vectors. For two
+valid vectors the least common multiple of their remaining
+prime products contributes at least $B_i$ in position $i$
+when the two choices agree, and at least $B_i^2$ otherwise.
+Distinct positions have disjoint samples and each valid prime
+is coprime to $a$. The rounding error in the CRT count is
+absorbed by $4^hP_*^2=o(N)$. Taking absolute values and then
+allowing all index vectors gives
+\[
+ \sum_t|g_*(t)|^2\ll NF^{1/10}
+ \prod_{i=1}^h\left(B_i^{-2}+\frac1{n_* B_i}\right)
+ \ll\frac{NF^{1/10}}{P_*n_*^h},
+\]
+using $hn_*/F^{10}=o(1)$ for the last inequality.
+
+Replacing $W_q/v$ in $R_{v,\sigma}$ by the actual total of
+$I_{v,\sigma}$ over $[0,Y)$ divided by $q$ costs at most
+$F^{1/20}/q=o(F^{-1.2})$ in $Z_q$. Passing to $t$ merely
+permutes the residues modulo $q$. By Parseval, the sum of
+squares of the resulting centred class sums over all $q,c$
+is at most
+\[
+ \frac1Q\sum_{q}\sum_{j=1}^{q-1}
+ \left|\sum_t g_*(t)e^{2\pi ijt/q}\right|^2
+ \ll \frac{N+Q^2}{Q}\sum_t|g_*(t)|^2
+\]
+by \cite[Theorem~1]{MV}, since the nonzero reduced frequencies
+have spacing at least $1/(4Q^2)$. The average in \eqref{Q14}
+is consequently
+\[
+ \ll F^{2.4}\frac{\log Q}{Q^2}\frac{N+Q^2}{Q}
+        \frac{NF^{1/10}}{P_*n_*^h}
+ \ll F^{2.5}L^{O_B(1)}/n_*^h\le F^{-100}.
+\]
+This estimate holds for any realization, so no conditional
+independence is needed after the choice of sample.
+
+\section{From residue lists to rational intercepts}\label{sec:lines}
+
+For every good terminal window retain one record consisting of
+$X,p,b_p,Y,Q,a,r_a$, the box sizes, colour indices, sample primes
+and their chosen inherited classes.
+Use a null marker for a missing colour. The multiplicity data
+$\nu_j$ are common to all records. They determine the coefficients
+$\lambda_v$, the validity of the canonical factorization and the
+colour index ranges. The class $r_a$ and the stored classes on
+the sampled primes suffice to reconstruct each single CRT class,
+so the record determines all of \eqref{Q14} without either $c_q$
+or $(d,b_d)$. The number of records is at most
+\[
+ \exp\big(O_B((1+hn_*)L^{.01})\big)=\exp(o(L^{.03})).
+\]
+Group by identical records. Within a group form
+$\cU_q=b_p+p\cT_q\bmod q$. Every point $(d,b_d)$ in this group
+has, for at least an $F^{-2}$ proportion of the tested primes,
+\begin{equation*}
+ b_d\equiv\beta-td\pmod q,\qquad
+ \beta\in R_q,\quad t\in\cU_q.                          \tag{Q15}\label{Q15}
+\end{equation*}
+Indeed $c_q$ is a colour after two affine changes. Since
+$q<p<X^{1/3}$, $R_q$ is the same original set for all the points,
+and each slope costs at most $B$ intercepts. The list of slopes
+is common to the group.
+
+\subsection{Interpolation}
+Let $D=\lfloor QF^{-4}\rfloor$. Seek a nonzero integer polynomial
+$P(U,V)$ of total degree at most $D$ vanishing identically on
+each line \eqref{Q15} over $\F_q$, for all tested $q$.
+Equating coefficients after substituting $V=\beta-tU$ imposes
+at most $D+1$ congruences per line. There are $\binom{D+2}2$
+unknowns. In a box of nonnegative integral coefficients take
+two polynomials with the same image and subtract them. Comparing
+the box size with $\prod_q q^{B(D+1)|\cU_q|}$ gives such a $P$
+of maximum coefficient $H_P$ satisfying
+\[
+ \log(2H_P)\ll 1+\frac B D\sum_q|\cU_q|\log q
+           \ll_B 1+QF^{-96},
+\]
+by \eqref{Q14}. If $P(d,b_d)\ne0$ every hit in \eqref{Q15}
+divides that nonzero integer, so $\log|P(d,b_d)|\gg QF^{-2}$.
+But the same logarithm is at most
+$\log(2H_P)+O(DL+\log D)=o(QF^{-2})$. Hence every point in
+the group is on the curve $P=0$.
+
+\subsection{Counting points off lines}
+We include the degree dependence needed for this argument.
+For each nonlinear irreducible factor $P_0$ over $\mathbb C$,
+use a square grid of side $S=\lceil m^{1/3}\rceil$ covering
+$[0,m]^2$. At most $O(D^2(1+m/S))$ cells can meet its real zero
+set. To see this, take any nonzero real or imaginary part
+$P_1$ of $P_0$. Mark a cell if the sign of any
+$\pa_V^jP_1$ ($0\le j\le D$) fails to be constant along its
+top, bottom or left edge, counting zero as a separate sign.
+On any grid line each univariate restriction is identically
+zero or has at most $D$ zeros, each affecting at most two
+adjacent segments. This gives the stated bound for marked cells.
+In an unmarked cell, descend from the highest derivative.
+If the next higher derivative has constant sign, the present one
+is monotone along each vertical segment. Its endpoint signs are
+equal by the three edge tests. Thus it has constant sign throughout
+the cell. A zero of $P_1$ there would make $P_1$ identically zero
+on a cell, which is impossible.
+
+Keep one lattice point of $P_0=0$ in each occupied cell.
+Each other point has a nonzero integer displacement $v$ to
+the kept point, with $\|v\|_\infty\le S$. For fixed $v$,
+$P_0$ and $P_0(\cdot+v)$ cannot be associates: otherwise
+iteration from a zero would give infinitely many zeros on
+one line, forcing a linear factor. By the plane B\'ezout theorem
+there are at most $D^2$ starting points for each displacement.
+Thus in this group all nonlinear components together contain
+$O(D^3 m^{2/3})$ lattice points in our square. A complex line not
+defined over the reals has at most one real point. As the number
+of groups and their degrees are $m^{o(1)}$, the total probability
+so discarded is $o(1)$ by \eqref{Q9} and $d\ge m^{.9}$. The same
+holds for vertical lines by the second bound in \eqref{Q9}.
+
+\subsection{Heights and a common list}
+There remain at most $\exp(o(L^{.03}))$ real lines. Put
+$H_*=\lfloor\exp(2L^{.03})\rfloor$. Bin their points by intervals
+of length $H_*$ in the horizontal coordinate if the absolute
+slope is at most one, using the vertical coordinate otherwise.
+If no bin on the line contains two distinct points, its
+probability is at most
+\[
+ O\left(L^2\left(m^{-.9}+(1+L)/H_*\right)\right).
+\]
+Indeed, for bin number $j\ge1$ the chosen coordinate is at least
+$jH_*$ and at most $d$, and the initial bin costs $O(L^2m^{-.9})$.
+The total loss is $o(1)$. On every remaining line take two points
+in one bin. Their coordinate differences $a',b'$ have absolute
+value at most $H_*$, with $a'>0$ after ordering. The integer
+$N'=a'b_d-b'd$ is fixed along the line and $|N'|\le2H_*m$.
+Reduce its intercept $N'/a'$ to $B'/A'$.
+
+This gives a list $\CC$ of at most $\exp(o(L^{.03}))$ distinct
+rationals, with $1\le A'\le H_*$ and $|B'|\le2H_*m$.
+With probability $1-o(1)$ under the original law,
+\begin{equation*}
+ \exists B'/A'\in\CC:\quad
+ A'(b_d\bmod p)\equiv B'\pmod p
+   \quad\text{for all }p\mid d,\ p>H_* .                \tag{Q16}\label{Q16}
+\end{equation*}
+Indeed $a'b_d-b'd=N'$ gives the required congruences, since
+the cancelled divisors of $a'$ are below each tested prime.
+The list has been constructed from the entire finite space of
+possible paths. We fix it once, before drawing a path for the
+following test.
+
+\section{The colour test}\label{sec:test}
+Consider first the event that the initial return takes two steps,
+with
+\[
+ .27<\log p_1/L<.28,\qquad .25<\log p_2/L<.26.
+\]
+The first step is live; after the second,
+$1<(L-\log p_1-\log p_2)/\log p_2<2$. For large $m$ the event
+has probability bounded below by a fixed positive constant,
+by \eqref{Q1} and \eqref{Q8}. Each colour pair contributes
+$\gg1/(p_1p_2)$, and all continuations have total conditional
+mass one.
+
+Two different intercepts in $\CC$ agree modulo a first-band prime
+only if that prime divides a nonzero determinant of absolute value
+at most $4H_*^2m$. Each pair therefore causes at most $O(1)$
+ambiguous first primes. Their total probability within this event
+is $o(1)$, since a given first prime contributes $O_B(1/p_1)$
+after summing over the second. Apart from these exceptions,
+$p_1$ and its original colour leave at most one possible intercept.
+If \eqref{D} holds, we can require $\nu_{p_2}\ge2$ while retaining
+a positive probability by partial summation. Conditional on
+$p_1,p_2$ and the first colour, the second original colour is
+uniform on $\nu_{p_2}$ possibilities. At most one agrees with
+the candidate. This contradicts \eqref{Q16}.
+
+\subsection{Sparse multiple choices}
+For \eqref{S} we do not restrict $\nu_{p_2}$ and we do not
+condition on \eqref{Q16}. Fix the first two primes and their
+colours in the event above with $p_1$ unambiguous. Write $u_i$
+for the log length before each subsequent return. We begin with
+$.45L\le u_1\le .49L$ and end at $u_i\le2L^{.01}$. The bound
+\eqref{eq:tail} and $a/h=\eps/(3r)$ at a return give, conditionally
+on the preceding history,
+\[
+ \PP(r\le z)\ll z^\tau,\qquad
+ ru_i-\log2\le u_{i+1}\le .61 u_i.
+\]
+Let $\D$ be the set of primes in \eqref{S}. Fix $p\in\D$, write
+$x=\log p$, set $b=.24$, and choose $a_0>0$ sufficiently small.
+Initially $u_1>x/b$. At the first $i$ with $u_i\le x/a_0$
+there is probability at least $1/2$ that $u_i\ge x/b$. Indeed the
+probability of jumping across the whole band is bounded by
+\[
+ \E\sum_{i:\,u_i>x/a_0} C_0\left(\frac{2x}{bu_i}\right)^\tau
+ \le C_0(2a_0/b)^\tau/(1-.61^\tau)<1/2 .
+\]
+The first estimate conditions before each jump and the second
+uses the geometric decrease along each path. The constant $C_0$
+is independent of $a_0$. The terminal height is below $x/b$,
+so the first crossing always exists.
+
+When $t=x/u_i\in[a_0,b]$, the conditional probability that the
+next return begins with $p$ is at least $c_0'/p$. For a direct
+proof fix a sufficiently large odd integer $j$, and put
+$v=(1-t)/(j+2.5)<a_0/2$. After $p$ choose $j$ further labelled
+primes in decreasing order with log sizes divided by $u_i$ in
+$[(1-.1/j)v,v]$. Use $j$ disjoint subintervals of fixed
+positive relative width, in descending order. The weighted prime
+harmonic masses have a uniform positive lower bound by \eqref{Q1}.
+All exponents exceed the current $\eps/3$ for large $m$, since
+$u_i\ge L^{.05}/b$. The final remaining proportion lies between
+$2.5v$ and $2.6v$, and $2.6/(1-.1/j)<3$. At any earlier positive
+even step it is at least $2.5v+2(1-.1/j)v>3v$, so this is exactly
+a first return. The claimed conditional probability follows from
+the path weights and \eqref{Q8}.
+
+Let $\HH$ be the event that a subsequent return begins with a
+prime of $\D$. Try each $p\in\D$ only at its first crossing
+$u_i\le x/a_0$, provided $u_i\ge x/b$ and there has been no
+previous such success. These tests are determined before the
+current jump. Successes for different $p,i$ are disjoint. Thus
+\[
+ \PP(\HH)\ge c_0'\big(\tfrac12-\PP(\HH)\big)
+                    \sum_{p\in\D}1/p .
+\]
+Condition \eqref{S} now gives a uniform positive lower bound.
+Given the prime sequence and the first two colours, the first
+such $p$ has an independent uniform original colour. Since
+$p\ge\exp(L^{.05})>H_*$ and $\nu_p\ge2$, it matches the only
+possible intercept with probability at most $1/2$.
+Again this contradicts \eqref{Q16}. This proves the upper
+estimate of \eqref{Q2}.
+
+\subsection{An example of zero relative density}
+For each integer $j\ge3$, group the primes in
+$[\exp(\exp j),\exp(\exp(j+1)))$ in consecutive groups of $j$.
+On each complete group assign multiplicities $2,0$ at the first
+two primes and $1$ at all others. Use $1$ at all unassigned primes.
+The altered pairs are disjoint adjacent primes; the changes to
+the weighted prime sum telescope in absolute value to $O(\log x)$,
+including an unfinished pair. Thus \eqref{Q1} holds, although
+the primes of multiplicity two have relative density zero.
+Their reciprocal sum on each large complete block of index $j$
+is at least $1/(2j)$: a group's first reciprocal is at least its
+mean and the whole block has mass $1+o(1)$, with negligible
+incomplete tail. Taking $.06\log L\le j\le .9\log L$ proves
+\eqref{S}.
+
+\section{The lower endpoint and covering arbitrary primes}\label{sec:cover}
+
+Put $u=\log X$ and apply \eqref{Q6} with the minus sign,
+$a=u/4$ and $t=u/2$. For $X^{1/4}\le p<\sqrt X$, the upper
+child lies in $1\le h_p/\log p\le3$. As in a restart, pass to
+$Y_p=\lceil X/p\rceil-1$ and relax to the cube-root cutoff.
+The upper main term remains $2$ and we lose at most one point;
+hence $D_+(h_p,\log p)\ge E(Y_p)-O(1)$. By the upper estimate
+already proved this is $\gg(\log u)^2$ uniformly for all such
+children. Since $P_-(2)=0$, $D_-(u,u/4)\ge-O(1)$ by \eqref{Q5},
+and the weighted prime harmonic mass tends to $\log 2$,
+\[
+ \frac{u^2 T(X,2)}{CX}\gg(\log u)^2.
+\]
+This proves the remaining assertion of \eqref{Q2}. We prove
+\eqref{Q3} through the following stronger statement.
+
+\begin{theorem}[Exceptional local conditions]\label{thm:exceptions}
+Assume \eqref{Q1}, \eqref{S}, and fix an integer $B'\ge B$.
+There are constants $\eta,\sigma,c_1>0$, depending only on
+the fixed data and $B'$, with the following property.
+For sufficiently large $k$ write $\lambda=\log k$ and
+$\ell_k=\log\lambda$. At at most $k$ distinct primes prescribe
+sets $S_p$ of size at most $\min(B',p-1)$. Off a subset $E$
+of these primes require $|S_p|\le\nu_p$. Suppose
+\begin{equation*}
+ \sum_{p\in E}\min\{\log p,\lambda/p\}\le\eta\ell_k^2.
+                                                       \tag{N3}\label{N3}
+\end{equation*}
+On every interval of $m\ge k^2\exp(-\sigma\ell_k^2)$ consecutive
+integers the number avoiding all prescribed sets is at least
+\begin{equation*}
+ c_1\frac{m\,\ell_k^2}{\lambda^2}
+ \prod_{\substack{p\in E\\p\log p\le\lambda}}(1-|S_p|/p).
+                                                       \tag{N4}\label{N4}
+\end{equation*}
+\end{theorem}
+
+\begin{proof}
+Take first $m=\lceil k^2\exp(-\sigma\ell_k^2)\rceil$,
+where $0<\eta,\sigma\le1$ are to be fixed. Let
+$E_0=\{p\in E:p\log p\le\lambda\}$ and $P=\prod_{p\in E_0}p$,
+so $\log P\le\eta\ell_k^2$. For each allowed class modulo $P$
+write $n=b+Pt$. The integer indices form an interval of length
+$X=m/P+O(1)$ with
+\[
+ 2\lambda-(\sigma+\eta)\ell_k^2-o(1)
+             \le\log X\le2\lambda+o(1).
+\]
+For $j<\sqrt X$ pull back and complete to $\nu_j$ classes
+every prescribed nonexceptional condition. At unselected and
+exceptional primes simply put $\nu_j$ artificial classes on
+the indices, even if $j\mid P$. This can only reduce the set
+we use to prove a lower bound once the remaining actual conditions
+are imposed. By \eqref{Q2} the resulting set $T$ has size at least
+$c_2 X\ell_k^2/\lambda^2$, with $c_2>0$ independent of
+$\eta,\sigma$. It remains to check the actual conditions
+at $E\setminus E_0$ and the selected primes $p\ge\sqrt X$.
+
+For any such $p\le X^{2/3}$ and any one of its forbidden classes,
+at most
+\begin{equation*}
+                O\big(X/(p\lambda)\big)                  \tag{N5}\label{N5}
+\end{equation*}
+points of $T$ are lost. In fact $p\nmid P$, so compressing
+to this class in the index interval gives a new length
+$Y=X/p+O(1)\gg X^{1/3}$. The resulting indices inherit all
+$\nu_j$ forbidden classes at primes $j<\sqrt Y$, with the
+possible exception of $j=p$. If that prime is missing, forbid
+the $\nu_p$ least occupied classes of the compressed set;
+the retained fraction is at least $1-\nu_p/p\ge1/(B+1)$.
+The square-root upper estimate in \eqref{Q5} proves \eqref{N5}.
+
+Put $Z=k\lambda^3<X^{2/3}$. Then
+\[
+ \sum_{p\in E\setminus E_0}\frac1p\le\eta\ell_k^2/\lambda,\qquad
+ \sum_{\sqrt X\le p\le Z}\frac1p\ll
+           \frac{(\sigma+\eta)\ell_k^2+\ell_k}{\lambda}.
+\]
+The second bound follows by dividing $\log p$ into unit intervals
+and using $\sum_{p\le t}\log p\ll t$. By \eqref{N5} the cost
+through $Z$ is
+$O_{B',\nu}(X((\sigma+\eta)\ell_k^2+\ell_k)/\lambda^2)$.
+Larger selected primes remove at most
+$B'k(1+X/Z)=o(X\ell_k^2/\lambda^2)$ points. Fix $\sigma,\eta$
+sufficiently small and then $k$ large. Each allowed class retains
+at least $c_2 X\ell_k^2/(2\lambda^2)$ points. There are
+$P\prod_{p\in E_0}(1-|S_p|/p)$ such classes, proving
+\eqref{N4}. For a longer interval take disjoint blocks of the
+proved length and discard the final remainder, losing at most
+a factor two.
+\end{proof}
+
+Each summand in \eqref{N3} is at most $\ell_k$ for large $k$
+(use $p\le\lambda$ or $p>\lambda$). Thus any
+$\lfloor\eta\ell_k\rfloor$ exceptional primes are allowed, as
+are larger sets of sufficiently small total cost. In particular
+$E=\varnothing$ proves \eqref{Q3}, including small $k\ge3$
+by enlarging the implied constant as in Section~\ref{sec:results}.
+This completes Theorem~\ref{thm:main}.
+
+\section{Quadratic and number-field interpretations}\label{sec:norm}
+
+\subsection{What can move in a quadratic polynomial?}
+Write $\chi_4$ for the nonprincipal character modulo four and put
+$\nu_p=1+\chi_4(p)$. Thus $2$ has one forbidden class, primes
+$1\bmod4$ have two, and primes $3\bmod4$ have none. This is the
+root count of $T^2+1$. For a polynomial $F\in\Z[T]$ and positive
+integer $N$ write
+\[
+ G(F,N)=\max\{|I|:\ \gcd(F(n),N)>1\ \text{for all }n\in I\}
+\]
+when there is no local obstruction. An empty interval is permitted.
+
+\begin{proposition}\label{prop:quad}
+For this multiplicity sequence one has the exact identity
+\begin{equation*}
+ H_\nu(k)=
+ \sup_{\substack{N\ge1,\ \omega(N)\le k\\ b\in\Z,\ (b,N)=1}}
+                     G(T^2+b^2,N).                        \tag{N1}\label{N1}
+\end{equation*}
+\end{proposition}
+\begin{proof}
+The right side is bounded by the left by the local root counts,
+including at $2$, where $b$ must be odd if $2\mid N$.
+Conversely complete any selected sets to sizes $\nu_p$. At
+$p\equiv1\bmod4$ let the two roots be $u,v$, fix $i_p^2=-1$,
+and prescribe
+\[
+ A=(u+v)/2,\qquad b=(u-v)/(2i_p)\pmod p .
+\]
+Then $b\ne0\bmod p$ and $(T-A)^2+b^2$ has just these two
+roots. At $2$ set $b=1$ and take $A$ to be the prescribed class
+minus one. At $p\equiv3\bmod4$ set $b=1,A=0$. Use the CRT on
+the selected primes to obtain $A,b$ and let $N$ be their product.
+Translating the interval by $-A$ proves the reverse inequality.
+\end{proof}
+
+Thus $G(T^2+1,N)$ satisfies the upper bound, but \eqref{N1}
+does not say that $b=1$ attains the extremum. There is no height
+bound on $b$. If $(b,N)>1$, include in $E$ just the primes
+$p\equiv3\bmod4$ dividing both numbers. They contribute one
+extra class, namely zero. The estimates of
+Theorem~\ref{thm:exceptions} still apply under \eqref{N3}.
+
+\subsection{A fixed number field and varying integral elements}
+Let $K$ be a fixed number field of degree $d\ge2$. Fix
+$\beta\in\OO_K$ with $\Q(\beta)=K$ and monic minimal polynomial
+$F$. No power integral basis is assumed. Put
+\[
+ \B=\{p:p\le d\ \text{or}\ p\mid\disc F\},\qquad
+ \nu_p=\begin{cases}0,&p\in\B,\\
+ \#\{t\in\F_p:F(t)=0\},&p\notin\B.\end{cases}
+\]
+These data obey \eqref{Q1} and \eqref{D} by the proof of
+Corollary~\ref{cor:poly} and finite modification, even if $F$
+has a fixed prime divisor. Set $F_\alpha(T)=\NN_{K/\Q}(T-\alpha)$.
+
+\begin{proposition}\label{prop:norm}
+For these data,
+\begin{equation*}
+ H_\nu(k)=
+ \sup_{\substack{N\ge1,\ \omega(N)\le k,\ p\mid N\Rightarrow p\notin\B\\
+                  \alpha\in\OO_K,\ \Q(\alpha)=K\\
+                  (N,[\OO_K:\Z[\alpha]])=1}}
+                        G(F_\alpha,N).                   \tag{N2}\label{N2}
+\end{equation*}
+The constants in the bounds depend on the fixed field and the
+initial choice of $\beta$, not on the height or discriminant
+of the moving generator $\alpha$.
+\end{proposition}
+
+\begin{proof}
+For $p\notin\B$, the discriminant formula
+$\disc F=\disc(K)[\OO_K:\Z[\beta]]^2$ implies that the powers of
+$\beta$ through degree $d-1$ form a basis modulo $p$. Therefore
+\[
+ \OO_K/p\OO_K\simeq\F_p[T]/(F)
+      \simeq\prod_j\F_{p^{f_j}}
+\]
+by the squarefree factorization of $F\bmod p$. Exactly $\nu_p$
+components have $f_j=1$. An element generates this product as an
+$\F_p$-algebra if and only if it generates each field and the
+component minimal polynomials are pairwise distinct. This is the
+CRT on the kernels of the component evaluation maps. By the
+determinant of the power basis, generation modulo $p$ is equivalent
+to $\Q(\alpha)=K$ and $p\nmid[\OO_K:\Z[\alpha]]$.
+
+The norm is the determinant of multiplication. Thus
+$p\mid F_\alpha(n)$ exactly when $n-\alpha$ is zero in at least
+one component. Under the generation condition the higher-degree
+components are not in $\F_p$, and the degree-one values are
+distinct. This proves the bound from right to left in \eqref{N2}.
+
+Conversely discard primes with zero capacity. Complete the sets
+at the remaining primes to size $\nu_p$. Assign the chosen
+values bijectively to the degree-one components, retaining the
+values of $\beta$ on the other components. The generation
+criterion still holds. Apply the CRT in $\OO_K$ to obtain one
+$\alpha$ realizing all the assignments. If at least one prime
+is used, generation there already implies $\Q(\alpha)=K$;
+otherwise use $\beta$. Taking $N$ squarefree with the specified
+support proves equality.
+\end{proof}
+
+Theorem~\ref{thm:exceptions} also applies when $E$ contains
+the selected primes in $\B$ and those dividing the index of
+the moving generator. We require \eqref{N3} and the absence of a
+local obstruction at each selected prime. Indeed $F_\alpha$ is
+monic of degree $d$, so has at most $d$ distinct roots modulo
+any prime.
+
+\subsection{Degree-one ideals and the unrestricted norm}
+For an integral nonzero ideal $\mathfrak a$, write
+$\NN\mathfrak a=|\OO_K/\mathfrak a|$. Let $\mathfrak a$ range
+over ideals supported on prime ideals of residue degree one
+above $p\notin\B$, with $\omega(\NN\mathfrak a)\le k$.
+Then
+\begin{equation}
+ H_\nu(k)=\sup_{\substack{\mathfrak a\text{ as above}\\\alpha\in\OO_K}}
+ \max\{|I|:\ \mathfrak a+(n-\alpha)\OO_K\ne\OO_K
+                      \ \text{for every }n\in I\}.         \label{eq:ideal}
+\end{equation}
+Here $\alpha$ is arbitrary, not necessarily a generator.
+Indeed each distinct prime ideal dividing $\mathfrak a$ gives one
+class at its underlying rational prime, and there are at most
+$\nu_p$ such ideals over $p$. For the converse include them all
+above the selected primes, and prescribe the desired classes
+independently by the CRT. The count $k$ here is the number of
+distinct \emph{rational} primes in the ideal norm, not the number
+of prime ideals or the size of that norm. The same upper bound
+holds if the latter prime-ideal count is at most $k$, since
+it dominates the rational count.
+
+By contrast, removing the index condition from \eqref{N2} for
+the \emph{full} norm changes the problem. For $p\notin\B$ let
+$\widetilde\nu_p$ be the number of all components in the displayed
+product algebra, and set it to zero on $\B$. The supremum in
+\eqref{N2} without the index condition is exactly
+$H_{\widetilde\nu}(k)$. At most one residue is contributed by
+each component, and all components, including the higher-degree
+ones, may now be assigned distinct values in the base field
+because $p>d$. After choosing a simultaneous lift $\alpha_0$,
+one may still insist on a generator: for the product $M$ of the
+selected primes, $\alpha_0+tM\beta$ has distinct values under the
+$d$ embeddings of $K$ for all but finitely many integers $t$.
+Each pair of embeddings excludes at most one $t$.
+
+The mean multiplicity for this new profile is the mean number
+of cycles of the Galois group on the $d$ roots. Every element
+has at least one cycle, and the identity has $d>1$, so this
+mean is strictly greater than one. For $\Q(i)$ it is $3/2$.
+Consequently \eqref{Q1} fails for the unrestricted profile, just
+as it fails when every sufficiently large prime is allowed
+a fixed number $r\ge2$ of classes. Martin's
+\cite[Definition~3.1 and Proposition~3.2]{Martin} bound
+$\ll\omega(\NN\mathfrak a)^{4.27}$ for the corresponding
+imaginary-quadratic problem (with its condition at $2$) is
+uniform in the field and allows more general ideals and shifts.
+Neither \eqref{N2} nor \eqref{eq:ideal} is an unrestricted
+replacement for that theorem.
+
+\medskip
+\noindent\textbf{Provenance.}
+The argument develops the first-return and product-sampling
+method of the companion manuscript on Jacobsthal's function.
+The estimates needed here were proved above; no theorem of
+that manuscript is assumed. This is a research manuscript for
+independent scrutiny, not a statement of external peer review.
+
+
+\appendix
+\begingroup\sloppy
+\section{Unconditional Lean 4.36.0 formalization}\label{app:lean}
+
+The polynomial root-sieve bounds (Corollary~\ref{cor:poly}), the $T^2+1$ specialization, and the number-field norm identity and uniform bound (Proposition~\ref{prop:norm}) have been formalized unconditionally in Lean~4.36.0 over locked dependencies:
+\begin{itemize}
+\item Lean~4.36.0 release: \texttt{\scriptsize 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9}
+\item Mathlib commit: \texttt{\scriptsize fc4f59e577feb1a4956671bc04ac18aaaf8cd842}
+\item Goldbach proof repository (\texttt{\footnotesize CGandGameEngineLearner/goldbach-proofs}) commit:\\
+\texttt{\scriptsize db8f5430ed530c5e27ef5c3cd4e66cd443203cff}
+\end{itemize}
+
+\subsection*{Key exported declarations}
+
+All main exported declarations reside in namespace \texttt{RootSieve}. In particular, \texttt{polynomial\_cover}, \texttt{polynomial\_values}, \texttt{quadratic\_cover}, \texttt{quadratic\_values}, and \texttt{norm\_modulus} expand all local root-count, divisibility, and subring-index conditions directly using standard Mathlib primitives (\texttt{Set.ncard}, \texttt{ZMod}, \texttt{Algebra.norm}, \texttt{Algebra.adjoin}):
+
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lean declaration & Source file & Mathematical content \\
+\midrule
+\texttt{polynomial\_saving} & \texttt{src/PolynomialSaving.lean} & Attained maximum \texttt{IsGreatest} and $H_f(k)$ bound \\
+\texttt{polynomial\_cover} & \texttt{src/PolynomialSaving.lean} & Fully expanded \texttt{Set.ncard} arbitrary-class bound \\
+\texttt{polynomial\_values} & \texttt{src/PolynomialSaving.lean} & Actual divisibility $p \mid f(b+i)$ bound \\
+\texttt{quadratic\_saving} & \texttt{src/RootSaving.lean} & Superlogarithmic bound for $X^2+1$ \\
+\texttt{quadratic\_cover} & \texttt{src/RootSaving.lean} & Explicit $\bmod\,4$ arbitrary-class bound \\
+\texttt{quadratic\_values} & \texttt{src/RootSaving.lean} & Actual divisibility $p \mid (b+i)^2+1$ bound \\
+\texttt{norm\_interval\_iff} & \texttt{src/NormIdentity.lean} & Per-interval equivalence for Proposition~\ref{prop:norm} \\
+\texttt{norm\_identity} & \texttt{src/NormMaximum.lean} & Equal length sets and shared attained maximum \\
+\texttt{norm\_modulus} & \texttt{src/NormIdentity.lean} & Uniform bound in $\gcd(|N_{K/\Q}(b+i-\alpha)|,N)>1$ \\
+\texttt{norm\_saving} & \texttt{src/NormMaximum.lean} & Uniform field-level superlogarithmic saving \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Formalization route, audit, and offline kernel replay}
+
+Rather than importing Chebotarev's density theorem externally, the Lean proof establishes a self-contained prime ideal theorem (\texttt{src/Landau.lean} through \texttt{src/PrimeIdeals.lean}) via Landau ideal counting with power-saving error, analytic continuation of $(s-1)\zeta_K(s)$, a zero-free region (\texttt{src/PrimeRegion.lean}), and Perron's formula; applying it to the single-root field and splitting field supplies \eqref{Q1} and positive double-root mass on a fixed exponent band. For the reverse direction of Proposition~\ref{prop:norm}, \texttt{src/NormPermutation.lean} and \texttt{src/NormRealization.lean} construct an explicit polynomial permutation on the finite quotient ring $\OO_K/p\OO_K$ (allowing nilpotents) and lift simultaneously via CRT.
+
+A cache-free rebuild compiled all 488 source inputs (63 external dependency files plus 425 merged companion/local modules in 20 batches with \texttt{-DwarningAsError=true}). Whole-corpus scanning and the 49-entry audit (\texttt{src/FinalAudit.lean}) confirmed zero \texttt{sorry}, zero custom axioms, and transitive axiom union strictly equal to $\{\text{\texttt{propext}},\,\text{\texttt{Classical.choice}},\,\text{\texttt{Quot.sound}}\}$.
+
+The exported closure (\texttt{proof.jsonl}, 905,346,343 bytes, 74,011 theorem records, covering all 49 audited entries) passes standalone empty-environment \texttt{leanchecker --from-export} replay (with \texttt{LEAN\_PATH} and \texttt{LEAN\_SRC\_PATH} unset), returning \texttt{Lean default kernel accepts the solution} (exit code~0):
+\begin{itemize}
+\item Export \texttt{proof.jsonl} SHA-256:\\
+\texttt{\scriptsize 5e8048d2f79c6c609b8553debe14a0a2d2591de6ffa831dbabfcdf8ea0b0e70f}
+\item Offline bundle \texttt{root-sieve-lean-4.36.0.zip} (147,364,133 bytes) SHA-256:\\
+\texttt{\scriptsize 1bf1071718e3aec08f59a1340fc6b92e5f0ccd3c713fce16d414cd098efeaf4b}
+\end{itemize}
+\endgroup
+
+\begin{thebibliography}{9}
+\bibitem{FKMPT}
+K. Ford, S. Konyagin, J. Maynard, C. Pomerance and T. Tao,
+\href{https://doi.org/10.4171/JEMS/1020}{Long gaps in sieved sets},
+\emph{J. Eur. Math. Soc.} \textbf{23} (2021), 667--700;
+\href{https://doi.org/10.4171/JEMS/1305}{Corrigendum},
+\textbf{25} (2023), 2483--2485.
+\href{https://arxiv.org/pdf/1802.07604v4}{Corrected text, v4}.
+
+\bibitem{KK}
+A. B. Kalmynin and S. V. Konyagin,
+\href{https://doi.org/10.4213/im9467e}{A polynomial analogue of
+Jacobsthal function}, \emph{Izv. Math.} \textbf{88} (2024), 225--235.
+
+\bibitem{LO}
+J. C. Lagarias and A. M. Odlyzko, Effective versions of the
+Chebotarev density theorem, in \emph{Algebraic Number Fields:
+$L$-Functions and Galois Properties}, ed. A. Fr\"ohlich, Academic
+Press, 1977, 409--464.
+\href{https://aareyanmanzoor.github.io/assets/articles/lagarias-odlyzko.pdf}
+{Retypeset text, Theorem~1.3}.
+
+\bibitem{Martin}
+D. E. Martin,
+\href{https://doi.org/10.1093/imrn/rnac092}{Bounds on entries in
+Bianchi group generators}, \emph{Int. Math. Res. Not.} (2023),
+9155--9184. \href{https://arxiv.org/pdf/2110.06973v2}{Author's text, v2}.
+
+\bibitem{MV}
+H. L. Montgomery and R. C. Vaughan,
+\href{https://doi.org/10.1112/S0025579300004708}{The large sieve},
+\emph{Mathematika} \textbf{20} (1973), 119--134.
+\href{https://personal.science.psu.edu/rcv4/personal/Publications/large_sieve.pdf}
+{Author's copy}.
+\end{thebibliography}
+\end{document}
